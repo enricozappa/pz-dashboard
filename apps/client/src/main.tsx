@@ -1,16 +1,21 @@
+import { useEffect } from 'react';
 import { createRoot } from 'react-dom/client';
 import { QueryClient, QueryClientProvider, useQuery } from '@tanstack/react-query';
 import { dashboardSchema } from '@pz/shared';
 import { Overview } from './overview.tsx';
+import { watchWhileVisible } from './watch.ts';
 import './style.css';
 
 const client = new QueryClient();
+class SnapshotUnavailable extends Error {}
 
 function App() {
+  useEffect(watchWhileVisible, []);
   const query = useQuery({
     queryKey: ['dashboard'],
     queryFn: async ({ signal }) => {
       const response = await fetch('/api/v1/dashboard', { signal });
+      if (response.status === 503) throw new SnapshotUnavailable('Waiting for a server snapshot.');
       if (!response.ok) throw new Error('Dashboard unavailable.');
       return dashboardSchema.parse(await response.json());
     },
@@ -43,8 +48,13 @@ function App() {
       {query.data
         ? <Overview data={query.data} disconnected={query.isError}/>
         : <section className="panel message" role="status">
-          <h2>{query.isPending ? 'Loading dashboard…' : 'Dashboard unavailable'}</h2>
-          {!query.isPending && <p>No snapshot is available. This page checks again every minute.</p>}
+          {query.isPending ? <h2>Loading dashboard…</h2> : query.error instanceof SnapshotUnavailable ? <>
+            <h2>Waiting for server data</h2>
+            <p>Keep this tab visible for the next five-minute sync. This page checks for data every minute.</p>
+          </> : <>
+            <h2>Dashboard unavailable</h2>
+            <p>This page checks again every minute.</p>
+          </>}
         </section>}
     </main>
   </>;

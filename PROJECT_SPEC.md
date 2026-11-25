@@ -21,7 +21,7 @@ Build one responsive page showing:
 
 Missing or unverified information must not block the rest of the dashboard. Show it as unavailable. Zero connected players is a valid result, not an error. Never show disconnected players as currently online; if a refresh fails, label the retained list as last observed connected players.
 
-No authentication, database, historical statistics, offline-player tracking, administrative features or interactive map in this release. The map and adaptive polling are future enhancements.
+No authentication, database, historical statistics, offline-player tracking, administrative features or interactive map in this release.
 
 ## 3. Stack and repository
 
@@ -42,19 +42,21 @@ Use strict TypeScript, ESLint (including React Hooks rules), Vitest and tsx. Kee
 ```mermaid
 flowchart LR
     G[G-Portal / JSON API mod] <-->|FTP| S[Node refresh function]
-    T[Startup + 5-minute timer] --> S
+    T[5-minute timer] --> V{Visible dashboard connected?}
+    V -->|Yes| S
     S --> C[Latest snapshot in memory]
     C --> E[Express GET endpoint]
     E --> R[React dashboard]
 ```
 
 - Start in mock mode by default, even when FTP credentials are present. In live mode (`--live`), the single backend process is the sole external producer of the mod's request file.
-- Refresh once at backend startup, then every five minutes, even with no visitors. Use a native timer and never overlap cycles.
+- Start one fixed five-minute timer when the backend begins listening. On each tick, refresh only if a visible dashboard is connected and the previous cycle has finished. A started cycle finishes its response cleanup even if the last viewer leaves.
+- Each visible tab holds a same-origin server-sent events connection to `GET /api/v1/dashboard/watch`. Hidden or closed tabs release it. The backend tracks open connections in memory. Opening, reloading or reconnecting a tab preserves the timer's schedule.
 - Store the latest validated results in ordinary in-memory state. No cache library, per-field TTL or HTTP-triggered refresh is needed.
-- Preserve successful sections if another source fails. Retain prior valid data on failure and mark it stale with its last successful retrieval time.
-- Log each sync's trigger, elapsed time and section freshness in the Node terminal with UTC timestamps. In live mode, log FTP connection attempts, batch submissions and skipped or unresolved batches. Keep player data, credentials and raw upstream messages out of logs.
+- Preserve successful sections if another source fails. On failure or a tick skipped for lack of viewers, retain prior observations as stale with their original retrieval times. A returning viewer can read this cached snapshot while waiting for the next scheduled sync.
+- Log scheduled syncs, pauses for lack of viewers, elapsed time and section freshness in the Node terminal with UTC timestamps. In live mode, log FTP connection attempts, batch submissions and skipped or unresolved batches. Keep player data, credentials and raw upstream messages out of logs.
 - Express exposes `GET /api/v1/dashboard` (the snapshot) and `GET /api/v1/health` (local application health only). HTTP requests never initiate FTP operations. Return a usable partial snapshot with 200, or a sanitized 503 if none exists.
-- React fetches the snapshot with TanStack Query every 60 seconds while visible; disable background interval polling.
+- React fetches the cached snapshot with TanStack Query every 60 seconds while visible. After a live restart, the first viewer waits for a successful scheduled sync. Mock mode starts with the fixture snapshot available immediately.
 - During development use the Vite `/api` proxy. In production Express serves the React build and API on the same origin, over HTTPS at the public boundary.
 
 ## 5. Data integration
@@ -114,5 +116,4 @@ Proceed autonomously through local implementation within this scope, in small re
 ## 9. Later
 
 - Interactive world map (verify imagery rights and coordinate mapping first).
-- Adaptive polling: suspend FTP refresh after 15 minutes without dashboard API requests, resume on activity and refresh stale data. No extra infrastructure expected.
 - Historical statistics and persistence only if an actual need arises.

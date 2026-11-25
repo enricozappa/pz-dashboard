@@ -2,16 +2,30 @@ import type { Dashboard } from '@pz/shared';
 import { logEvent } from './log.ts';
 import type { Sources } from './sources.ts';
 
-export function startRefresh(load: () => Sources | Promise<Sources>, update: (data: Sources) => Dashboard | undefined) {
+export function startRefresh(
+  load: () => Sources | Promise<Sources>,
+  update: (data: Sources) => Dashboard | undefined,
+  hasViewers: () => boolean
+) {
   let running = false;
-  async function refresh(trigger: 'startup' | 'scheduled') {
+  let idle = false;
+  async function refresh() {
     if (running) {
       logEvent('Scheduled sync skipped. The previous sync is still running.', 'warn');
       return;
     }
+    if (!hasViewers()) {
+      if (!idle) {
+        update({}); // A missed tick makes the previous observations stale.
+        logEvent('Scheduled sync paused. No dashboard viewers.');
+        idle = true;
+      }
+      return;
+    }
+    idle = false;
     running = true;
     const started = performance.now();
-    logEvent(`Dashboard sync started (${trigger}).`);
+    logEvent('Dashboard sync started (scheduled).');
     let snapshot: Dashboard | undefined;
     try {
       snapshot = update(await load());
@@ -26,7 +40,6 @@ export function startRefresh(load: () => Sources | Promise<Sources>, update: (da
       : 'No snapshot available.';
     logEvent(`Dashboard sync finished in ${Math.round(performance.now() - started)} ms. ${summary}`);
   }
-  void refresh('startup');
-  const timer = setInterval(() => void refresh('scheduled'), 5 * 60_000);
+  const timer = setInterval(() => void refresh(), 5 * 60_000);
   return () => clearInterval(timer);
 }

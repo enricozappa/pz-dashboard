@@ -1,6 +1,13 @@
 # Project Zomboid server dashboard
 
-A public, read-only dashboard for a Project Zomboid Build 42 server. It shows server status, connected characters and their stats, configured mods, and reported explored cells. The backend syncs every five minutes. A visible browser tab updates every minute.
+A public, read-only dashboard for a Project Zomboid Build 42 server. It shows server status, connected characters and their stats, configured mods, and reported explored cells.
+
+## Live refresh
+
+- **Every five minutes**, the backend starts at most one FTP sync if a dashboard tab is visible. All viewers share that sync.
+- **Every minute**, visible tabs read the cached snapshot. Opening or reloading a tab also reads the cache and keeps the FTP schedule unchanged.
+- **When all tabs are hidden or closed**, the backend skips the next scheduled sync and marks cached observations stale. A returning viewer can see the last snapshot while waiting for the next sync.
+- **After a live restart**, the cache is empty. Keep a tab visible for the next scheduled sync to see the first snapshot.
 
 ## Tech stack
 
@@ -12,7 +19,7 @@ A public, read-only dashboard for a Project Zomboid Build 42 server. It shows se
 
 - Run one persistent Node.js process with npm and outbound access to the game host’s FTP or explicit FTPS service. Express serves both the React page and the API.
 - Enable the [zomboid-json-api mod](https://github.com/RoboJanus/zomboid-json-api) on the game server. The dashboard must be the only process submitting requests to the mod’s queue.
-- Serve the public dashboard over HTTPS.
+- Serve the public dashboard over HTTPS. Configure your reverse proxy to stream server-sent events on `/api/v1/dashboard/watch` and forward client disconnects.
 
 ## Configure and run
 

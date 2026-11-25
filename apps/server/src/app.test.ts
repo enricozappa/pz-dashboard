@@ -1,13 +1,15 @@
 import { once } from 'node:events';
 import type { AddressInfo } from 'node:net';
-import { expect, test } from 'vitest';
+import { expect, test, vi } from 'vitest';
 import { createApp } from './app.ts';
 import { mockSource } from './mock.ts';
 import { createSnapshotStore } from './snapshot.ts';
+import { startRefresh } from './refresh.ts';
 
 test('HTTP reads serve only the cached snapshot and local application health', async () => {
   const store = createSnapshotStore('mock');
-  const server = createApp(store.read).listen(0, '127.0.0.1');
+  const { app, hasViewers } = createApp(store.read);
+  const server = app.listen(0, '127.0.0.1');
   try {
     await once(server, 'listening');
     const origin = `http://127.0.0.1:${(server.address() as AddressInfo).port}/api/v1`;
@@ -25,7 +27,66 @@ test('HTTP reads serve only the cached snapshot and local application health', a
       expect(await response.json()).toEqual(store.read());
     }
     expect((await fetch(origin + '/dashboard', { method: 'POST' })).status).toBe(404);
+    expect((await fetch(origin + '/dashboard/watch', { method: 'HEAD' })).status).toBe(200);
+    expect((await fetch(origin + '/dashboard/watch')).status).toBe(406);
+    expect(hasViewers()).toBe(false);
   } finally {
     await new Promise<void>(resolve => server.close(() => resolve()));
+  }
+});
+
+test('only a scheduled tick with a connected viewer loads data', async () => {
+  const store = createSnapshotStore('live');
+  const { app, hasViewers, closeViewers } = createApp(store.read);
+  const server = app.listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  const url = `http://127.0.0.1:${(server.address() as AddressInfo).port}/api/v1/dashboard`;
+  const watch = (controller: AbortController) => fetch(url + '/watch', {
+    headers: { Accept: 'text/event-stream' }, signal: controller.signal
+  });
+  vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
+  const load = vi.fn(mockSource);
+  const stop = startRefresh(load, store.update, hasViewers);
+  const first = new AbortController();
+  const second = new AbortController();
+  try {
+    await vi.advanceTimersByTimeAsync(630_000);
+    expect(load).not.toHaveBeenCalled();
+    expect((await fetch(url)).status).toBe(503);
+    const response = await watch(first);
+    expect(response.headers.get('content-type')).toContain('text/event-stream');
+    await vi.advanceTimersByTimeAsync(269_999);
+    await watch(second);
+    first.abort();
+    expect((await fetch(url)).status).toBe(503);
+    expect(load).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(1);
+    expect(load).toHaveBeenCalledTimes(1);
+    const observed = (await (await fetch(url)).json()).players;
+    expect(observed.state).toBe('fresh');
+    second.abort();
+    await vi.waitFor(() => expect(hasViewers()).toBe(false));
+    await vi.advanceTimersByTimeAsync(600_000);
+    expect(load).toHaveBeenCalledTimes(1);
+    const returning = new AbortController();
+    await watch(returning);
+    const retained = (await (await fetch(url)).json()).players;
+    expect(retained).toMatchObject({
+      at: observed.at, state: 'stale', value: { count: observed.value.count, characters: [
+        { name: observed.value.characters[0].name, stats: { state: 'stale' } }
+      ] }
+    });
+    expect(load).toHaveBeenCalledTimes(1);
+    await vi.advanceTimersByTimeAsync(300_000);
+    expect(load).toHaveBeenCalledTimes(2);
+    expect(store.read()?.players.state).toBe('fresh');
+    returning.abort();
+  } finally {
+    stop();
+    first.abort();
+    second.abort();
+    closeViewers();
+    await new Promise<void>(resolve => server.close(() => resolve()));
+    vi.useRealTimers();
   }
 });
