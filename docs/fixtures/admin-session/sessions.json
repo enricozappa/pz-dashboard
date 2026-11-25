@@ -1,0 +1,15 @@
+{
+  "timestamp": 1700000000000,
+  "status": "success",
+  "response": {
+    "playerCount": 1,
+    "players": [
+      {
+        "username": "example-account",
+        "name": "Example Character",
+        "x": 100,
+        "y": 200
+      }
+    ]
+  }
+}

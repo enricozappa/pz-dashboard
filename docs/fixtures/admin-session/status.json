@@ -1,0 +1,8 @@
+{
+  "timestamp": 1700000000000,
+  "status": "success",
+  "response": {
+    "playerCount": 1,
+    "serverName": "Example Server"
+  }
+}

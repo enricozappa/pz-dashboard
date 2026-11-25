@@ -1,0 +1,20 @@
+{
+  "timestamp": 1700000000000,
+  "status": "success",
+  "response": {
+    "players": [
+      {
+        "username": "example-account",
+        "name": "Example Character",
+        "zombieKills": 3,
+        "hoursSurvived": 12.5,
+        "skills": {
+          "Fitness": {
+            "level": 2,
+            "xp": 15.0
+          }
+        }
+      }
+    ]
+  }
+}

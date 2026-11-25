@@ -1,0 +1,25 @@
+{
+  "name": "pz-dashboard",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "engines": {
+    "node": "24.x"
+  },
+  "scripts": {
+    "poc": "tsx scripts/poc/probe.ts",
+    "test": "tsx --test scripts/poc/inspect.test.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "basic-ftp": "6.2.6"
+  },
+  "devDependencies": {
+    "@types/node": "24.19.2",
+    "tsx": "4.23.15",
+    "typescript": "7.0.2"
+  }
+}
