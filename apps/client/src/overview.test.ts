@@ -1,8 +1,9 @@
-import { createElement } from 'react';
+import { createElement, Fragment } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { expect, test } from 'vitest';
-import type { Dashboard } from '@pz/shared';
+import type { Dashboard, Roster } from '@pz/shared';
 import { Overview } from './overview.tsx';
+import { SyncStatus } from './sync-status.tsx';
 
 const at = '2026-11-25T08:00:00.000Z';
 const unavailable = { state: 'unavailable', value: null, at: null } as const;
@@ -14,7 +15,9 @@ const empty: Dashboard = {
 };
 
 function render(data: Dashboard, disconnected = false) {
-  return renderToStaticMarkup(createElement(Overview, { data, disconnected }));
+  const props = { data, disconnected };
+  return renderToStaticMarkup(createElement(Fragment, null,
+    createElement(SyncStatus, props), createElement(Overview, props)));
 }
 
 test.each([
@@ -31,6 +34,7 @@ test('distinguishes confirmed empty sessions from unavailable sessions', () => {
   const unknown = render({ ...empty, players: unavailable });
   expect(unknown).toContain('Player information is unavailable.');
   expect(unknown).not.toContain('No players are connected.');
+  expect(unknown).not.toContain('role="status"');
 });
 
 test('labels retained membership as last observed for both upstream and HTTP failures', () => {
@@ -41,8 +45,46 @@ test('labels retained membership as last observed for both upstream and HTTP fai
   for (const html of [render({ ...empty, players: lastRoster }), render(empty, true)]) {
     expect(html).toContain('Last observed connected players');
     expect(html).toContain('Last observed player count');
-    expect(html).toContain('Stale');
+    expect(html.match(/role="status"/g)).toHaveLength(1);
     expect(html).not.toContain('No players are connected.');
   }
   expect(render(empty, true)).toContain('Last seen online');
+});
+
+test('shows the sync time once when a browser refresh fails or the entire snapshot is stale', () => {
+  const failed = render(empty, true);
+  const cached = render({ ...empty, server: { state: 'stale', value: 'online', at },
+    players: { state: 'stale', value: { count: 0, characters: [] }, at } });
+  expect(failed).toContain('Dashboard refresh failed.');
+  expect(cached).toContain('Showing the last observations received.');
+  for (const html of [failed, cached]) {
+    expect(html).toContain('Last successful sync');
+    expect(html.match(/<time /g)).toHaveLength(1);
+    expect(html).toContain(`<time dateTime="${at}">`);
+    expect(html).toContain('No players were connected at the last observation.');
+  }
+});
+
+test('groups stale sections by observation time and preserves older character stats', () => {
+  const previous = '2026-11-25T07:55:00.000Z';
+  const earlier = '2026-11-25T07:50:00.000Z';
+  const roster: Roster = { count: 1, characters: [{
+      name: 'Alex', x: 10, y: 20, z: null, stats: { state: 'stale', at: earlier,
+        value: { zombieKills: 2, hoursSurvived: 3, skills: [] } }
+  }] };
+  const data: Dashboard = { ...empty,
+    players: { state: 'stale', at: previous, value: roster },
+    mods: { state: 'stale', at: previous, value: [] }
+  };
+  for (const disconnected of [false, true]) {
+    const html = render(data, disconnected);
+    expect(html.match(/role="status"/g)).toHaveLength(1);
+    expect(html).toContain(`Player data, Mod IDs · Last observed <time dateTime="${previous}">`);
+    expect(html).toContain(`Stats for Alex · Last observed <time dateTime="${earlier}">`);
+    expect(html.match(/<time /g)).toHaveLength(3);
+  }
+  const onlyStatsStale = render({ ...empty, players: { state: 'fresh', at, value: roster } });
+  expect(onlyStatsStale).toContain('Some dashboard data is out of date.');
+  expect(onlyStatsStale).toContain(`Stats for Alex · Last observed <time dateTime="${earlier}">`);
+  expect(onlyStatsStale).toContain('<h2>Connected players</h2>');
 });

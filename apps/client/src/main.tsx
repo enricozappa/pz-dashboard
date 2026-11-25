@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 import { QueryClient, QueryClientProvider, useQuery } from '@tanstack/react-query';
 import { dashboardSchema } from '@pz/shared';
 import { Overview } from './overview.tsx';
+import { SyncStatus } from './sync-status.tsx';
 import { watchWhileVisible } from './watch.ts';
 import './style.css';
 
@@ -41,9 +42,7 @@ function App() {
           {query.data?.mode === 'mock' && <span className="mock">Mock data</span>}
         </div>
         <h1>Server overview</h1>
-        {query.data && <p>Last successful sync <time dateTime={query.data.lastSyncedAt}>
-          {new Date(query.data.lastSyncedAt).toLocaleString()}
-        </time></p>}
+        {query.data && <SyncStatus data={query.data} disconnected={query.isError}/>}
       </div>
       {query.data
         ? <Overview data={query.data} disconnected={query.isError}/>

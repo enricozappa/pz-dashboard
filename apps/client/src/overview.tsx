@@ -5,12 +5,7 @@ function isStale(section: Observation<unknown>, disconnected: boolean) {
   return section.state === 'stale' || (disconnected && section.state === 'fresh');
 }
 
-function StaleNote({ section, disconnected }: { section: Observation<unknown>; disconnected: boolean }) {
-  if (!section.at || !isStale(section, disconnected)) return null;
-  return <p className="stale">Stale · Observed <time dateTime={section.at}>{new Date(section.at).toLocaleString()}</time></p>;
-}
-
-function Character({ character, disconnected }: { character: Roster['characters'][number]; disconnected: boolean }) {
+function Character({ character }: { character: Roster['characters'][number] }) {
   const stats = character.stats.value;
   return <article className="character">
     <div className="character-head">
@@ -25,7 +20,6 @@ function Character({ character, disconnected }: { character: Roster['characters'
       <div><dt>Zombie kills</dt><dd>{stats?.zombieKills.toLocaleString() ?? 'Unavailable'}</dd></div>
       <div><dt>Hours survived</dt><dd>{stats?.hoursSurvived.toLocaleString() ?? 'Unavailable'}</dd></div>
     </dl>
-    <StaleNote section={character.stats} disconnected={disconnected}/>
     {stats ? <details>
       <summary>Skills <span>({stats.skills.length})</span></summary>
       {stats.skills.length ? <table>
@@ -38,14 +32,11 @@ function Character({ character, disconnected }: { character: Roster['characters'
   </article>;
 }
 
-function ConfigList({ label, section, disconnected }: {
-  label: string; section: Observation<string[]>; disconnected: boolean
-}) {
+function ConfigList({ label, section }: { label: string; section: Observation<string[]> }) {
   return <div><h3>{label}</h3>
     {section.value?.length
       ? <ul className="tags">{section.value.map((item, index) => <li key={index}>{item}</li>)}</ul>
       : <p className="secondary">{section.value === null ? 'Unavailable' : 'None configured'}</p>}
-    <StaleNote section={section} disconnected={disconnected}/>
   </div>;
 }
 
@@ -61,26 +52,21 @@ export function Overview({ data, disconnected }: { data: Dashboard; disconnected
   const serverStatus = server.value ? (serverStale ? 'Last seen online' : 'Online') : 'Unavailable';
   const worldDate = world.value?.sourceDate?.replace('T', ' ').replace(/\.\d+/, '');
   return <>
-    {disconnected && <p className="notice" role="status">Dashboard refresh failed. Showing the last observations received.</p>}
     <dl className="metrics">
       <Metric label="Server status" accent={!!server.value && !serverStale}>
         {server.value && !serverStale && <i className="dot" aria-hidden="true"/>}{serverStatus}
-        <StaleNote section={server} disconnected={disconnected}/>
       </Metric>
       <Metric label={presenceStale ? 'Last observed player count' : 'Connected players'}>{roster?.count ?? 'Unavailable'}</Metric>
-      <Metric label="Reported explored cells">{world.value?.exploredCells?.toLocaleString() ?? 'Unavailable'}
-        <StaleNote section={world} disconnected={disconnected}/>
-      </Metric>
-      <Metric label="Configured mods">{mods.value?.length ?? 'Unavailable'}<StaleNote section={mods} disconnected={disconnected}/></Metric>
+      <Metric label="Reported explored cells">{world.value?.exploredCells?.toLocaleString() ?? 'Unavailable'}</Metric>
+      <Metric label="Configured mods">{mods.value?.length ?? 'Unavailable'}</Metric>
     </dl>
     <div className="columns">
       <section className="panel" id="players">
         <h2>{presenceStale ? 'Last observed connected players' : 'Connected players'}</h2>
-        <StaleNote section={players} disconnected={disconnected}/>
         {!roster ? <p className="secondary">Player information is unavailable.</p>
           : roster.count === 0 ? <p className="secondary">{presenceStale ? 'No players were connected at the last observation.' : 'No players are connected.'}</p>
           : roster.characters.map((character, index) => <Character key={JSON.stringify([character.name, index])}
-              character={character} disconnected={disconnected || presenceStale}/>)}
+              character={character}/>)}
       </section>
       <section className="panel" id="world">
         <h2>Server &amp; world</h2>
@@ -91,14 +77,13 @@ export function Overview({ data, disconnected }: { data: Dashboard; disconnected
           <div><dt>Server uptime</dt><dd>{data.uptimeSeconds ?? 'Unavailable'}</dd></div>
           <div><dt>World source date</dt><dd>{worldDate ?? 'Unavailable'}</dd></div>
         </dl>
-        <StaleNote section={world} disconnected={disconnected}/>
       </section>
     </div>
     <section className="panel config" id="mods">
       <h2>Mod configuration</h2>
       <div className="config-lists">
-        <ConfigList label="Mod IDs" section={mods} disconnected={disconnected}/>
-        <ConfigList label="Workshop IDs" section={workshopIds} disconnected={disconnected}/>
+        <ConfigList label="Mod IDs" section={mods}/>
+        <ConfigList label="Workshop IDs" section={workshopIds}/>
       </div>
     </section>
   </>;

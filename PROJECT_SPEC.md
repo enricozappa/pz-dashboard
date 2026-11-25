@@ -21,6 +21,8 @@ Build one responsive page showing:
 
 Missing or unverified information must not block the rest of the dashboard. Show it as unavailable. Zero connected players is a valid result, not an error. Never show disconnected players as currently online; if a refresh fails, label the retained list as last observed connected players.
 
+Show a single warning with the last successful sync time when the dashboard displays cached observations after a failed or skipped refresh. If only some data is stale, or some observations predate that sync, group the affected data by its actual retrieval time in the same warning.
+
 No authentication, database, historical statistics, offline-player tracking, administrative features or interactive map in this release.
 
 ## 3. Stack and repository
