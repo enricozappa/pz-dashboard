@@ -3,9 +3,13 @@
     "target": "ES2023",
     "module": "NodeNext",
     "strict": true,
+    "jsx": "react-jsx",
+    "skipLibCheck": true,
+    "resolveJsonModule": true,
+    "lib": ["ES2023", "DOM", "DOM.Iterable"],
     "types": ["node"],
     "noEmit": true,
     "allowImportingTsExtensions": true
   },
-  "include": ["scripts/poc/**/*.ts"]
+  "include": ["scripts/**/*.ts", "apps/**/*.ts", "apps/**/*.tsx", "packages/**/*.ts", "vitest.config.ts"]
 }

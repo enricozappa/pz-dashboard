@@ -1,0 +1,54 @@
+import { z } from 'zod';
+
+// All public observations distinguish a verified empty value from a failed read.
+function observation<T extends z.ZodType>(value: T) {
+  return z.union([
+    z.object({ state: z.enum(['fresh', 'stale']), at: z.iso.datetime(), value }),
+    z.object({ state: z.literal('unavailable'), at: z.null(), value: z.null() })
+  ]);
+}
+
+export type Observation<T> =
+  | { state: 'fresh' | 'stale'; at: string; value: T }
+  | { state: 'unavailable'; at: null; value: null };
+
+const count = z.int().nonnegative();
+const statsSchema = z.object({
+  zombieKills: count,
+  hoursSurvived: z.number().nonnegative(),
+  skills: z.array(z.object({ name: z.string(), level: count, xp: z.number() }))
+});
+export type Stats = z.infer<typeof statsSchema>;
+
+const rosterSchema = z.object({
+  count,
+  characters: z.array(z.object({
+    name: z.string().min(1),
+    x: z.int(),
+    y: z.int(),
+    z: z.int().nullable(),
+    stats: observation(statsSchema)
+  }))
+});
+export type Roster = z.infer<typeof rosterSchema>;
+
+const worldSchema = z.object({
+  exploredCells: count.nullable(),
+  build: z.string().nullable(),
+  sourceDate: z.string().nullable()
+});
+export type World = z.infer<typeof worldSchema>;
+
+export const dashboardSchema = z.object({
+  mode: z.enum(['mock', 'live']),
+  lastSyncedAt: z.iso.datetime(),
+  server: observation(z.literal('online')),
+  gameVersion: z.null(),
+  lastRestartAt: z.null(),
+  uptimeSeconds: z.null(),
+  players: observation(rosterSchema),
+  mods: observation(z.array(z.string())),
+  workshopIds: observation(z.array(z.string())),
+  world: observation(worldSchema)
+});
+export type Dashboard = z.infer<typeof dashboardSchema>;

@@ -1,0 +1,15 @@
+{
+  "name": "@pz/server",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@pz/shared": "*",
+    "basic-ftp": "6.2.6",
+    "express": "^5.1.0",
+    "express-rate-limit": "^8.2.0",
+    "helmet": "^8.1.0",
+    "tsx": "4.23.15",
+    "zod": "^4.1.0"
+  },
+  "devDependencies": { "@types/express": "^5.0.0" }
+}

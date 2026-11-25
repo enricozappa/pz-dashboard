@@ -1,8 +1,9 @@
 import { randomUUID } from 'node:crypto';
-import { Readable, Writable } from 'node:stream';
+import { Readable } from 'node:stream';
 import { setTimeout as delay } from 'node:timers/promises';
 import { Client } from 'basic-ftp';
 import { ftpsOptions } from '../../apps/server/src/config/ftps.ts';
+import { readFile } from '../../apps/server/src/transfer.ts';
 
 const client = new Client(5000);
 const queue = 'jsonapi-queue.json';
@@ -11,17 +12,7 @@ const batch = paths.map(path => ({ id: randomUUID(), path, ...(path === 'players
 const filename = (id: string) => `jsonapi-resp-${id}.json`;
 const object = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 
-async function read(name: string, limit: number) {
-  const chunks: Buffer[] = [];
-  let size = 0;
-  await client.downloadTo(new Writable({ write(chunk: Buffer, _, done) {
-    size += chunk.length;
-    if (size > limit) return done(new Error('Size limit'));
-    chunks.push(chunk);
-    done();
-  } }), name);
-  return Buffer.concat(chunks).toString('utf8');
-}
+const read = (name: string, limit: number) => readFile(client, name, limit);
 
 function validPlayer(v: unknown, stats: boolean) {
   if (!object(v) || typeof v.username !== 'string' || typeof v.name !== 'string') return false;

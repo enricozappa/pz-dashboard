@@ -1,5 +1,7 @@
 # Phase 0 findings
 
+**Current status, November 25, 2026.** The proof of concept is complete. The direct-upload and occupied admin-session observations below supersede the earlier pending items for publication, paused-world processing, membership and statistics. Exact game version, restart/uptime verification and world metadata freshness remain open. The earlier entries preserve the sequence of observations.
+
 ## Local evidence
 
 With Node 24.0.2 and npm 11.3.0, `npm ci`, `npm run typecheck`, `npm test` (two tests), and `npm run poc` passed. The default probe uses inline synthetic inputs and opens zero FTPS sessions. Example INI input:
@@ -56,7 +58,7 @@ The [upstream README](https://github.com/RoboJanus/zomboid-json-api/blob/HEAD/RE
 1. Confirm the installed revision, exact game build, sole queue writer and an agreed test window. Verify temporary upload and rename semantics in an isolated test location with permission. Stop if publishing over the mod's verified idle queue cannot be coordinated safely.
 2. Under one process-wide lock, recheck the queue and abort on pending or ambiguous content. Assign separate UUIDs to sessions, status and playerstats (username all). Stage once to a unique temporary path and publish using the verified rename procedure.
 3. Poll only the three UUID-specific response paths, initially every two seconds with a proposed 30-second deadline. Correlate by filename, validate complete success/error envelopes and timestamps, and record sanitized shapes, duration, bytes and operation counts. Keep partial results independent. On timeout, reconcile late files and queue state before retrying.
-4. With consenting connected players, verify character names, X/Y, any Z, count consistency, kills, survival-time units and skill levels. Match stats privately by account and character identity. Repeat in an agreed empty window with PauseEmpty enabled. Record a confirmed empty result separately from a paused-world timeout.
+4. With players connected, verify character names, X/Y, any Z, count consistency, kills, survival-time units and skill levels. Match stats privately by account and character identity. Repeat in an agreed empty window with PauseEmpty enabled. Record a confirmed empty result separately from a paused-world timeout.
 5. Verify consumption and remove only test-owned artifacts under the approved cleanup scope. Preserve the startup marker. Restart-based validation needs separate coordination.
 
 No runtime endpoint has been exercised. Phase 0 remains open.
@@ -91,7 +93,7 @@ The probe confirmed the queue contained exactly [] immediately before one upload
 
 One authenticated session, one batch upload, three response reads, three owned response deletions, and two queue reads. The final queue contained []. No requests remained unresolved. This verifies empty-world operation with PauseEmpty configured true for this observation. The script in scripts/poc/batch.ts is a live probe for approved test windows only. No offline data or raw identities were retained.
 
-Occupied-player data and identity matching still require a separate approved run with a consenting player. Exact game version, startup marker regeneration, and world metadata freshness remain open. Phase 1 awaits review.
+At this point, occupied-player data and identity matching had yet to be observed. Exact game version, startup marker regeneration, and world metadata freshness remained open.
 
 ### Occupied admin-session observation, November 25, 2026
 
@@ -110,3 +112,9 @@ Use username only inside the backend, with character name as a cross-check. The 
 Sanitized example envelopes: [sessions](fixtures/admin-session/sessions.json), [status](fixtures/admin-session/status.json), [playerstats](fixtures/admin-session/playerstats.json). All timestamps, identities, positions, server names and gameplay values are synthetic. The stats example includes one representative skill for brevity.
 
 All responses were present on the first poll. Only the three test-owned responses were deleted; the queue returned to []. No second batch was submitted.
+
+## Live dashboard validation, November 25, 2026
+
+The running Express application produced fresh snapshots at 08:41:24.367 and 08:46:24.776 UTC, 300.409 seconds apart. Both reported one connected character with matched stats and 42 skills, six configured mods, six Workshop IDs and 699 explored cells. Both API responses matched the public schema, including the set of returned fields.
+
+In Chrome, the character name, X/Y coordinates, zombie kills, survival hours and all 42 skill levels and XP values matched the live snapshot. The native skill disclosure opened and displayed its table. The displayed mods, Workshop IDs, build B42 and world source date also matched. The world source timestamp was 2026-11-20T10:50:26.409136 with no timezone supplied. The observed session supplied no Z coordinate. Exact running version, restart and uptime remain unverified.

@@ -1,0 +1,36 @@
+import { expect, test, vi } from 'vitest';
+import { startRefresh } from './refresh.ts';
+import { createSnapshotStore } from './snapshot.ts';
+import type { Sources } from './sources.ts';
+
+test('starts immediately, skips overlapping ticks and recovers on the next scheduled tick', async () => {
+  vi.useFakeTimers();
+  let finish!: (data: Sources) => void;
+  const pending = new Promise<Sources>(resolve => { finish = resolve; });
+  const load = vi.fn().mockReturnValueOnce(pending).mockRejectedValueOnce(new Error()).mockResolvedValue({});
+  const update = vi.fn(createSnapshotStore('mock').update);
+  const info = vi.spyOn(console, 'info').mockImplementation(() => {});
+  const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+  const stop = startRefresh(load, update);
+  try {
+    expect(load).toHaveBeenCalledTimes(1);
+    await vi.advanceTimersByTimeAsync(300_000);
+    expect(load).toHaveBeenCalledTimes(1);
+    finish({ ini: 'Mods=Demo' });
+    await vi.advanceTimersByTimeAsync(600_000);
+    expect(load).toHaveBeenCalledTimes(3);
+    expect(update.mock.calls).toEqual([[{ ini: 'Mods=Demo' }], [{}], [{}]]);
+    const lines = info.mock.calls.map(([line]) => line);
+    expect(lines.filter(line => line.includes('sync started (startup)'))).toHaveLength(1);
+    expect(lines.filter(line => line.includes('sync started (scheduled)'))).toHaveLength(2);
+    expect(lines.filter(line => /sync finished in \d+ ms/.test(line))).toHaveLength(3);
+    expect(lines.some(line => line.includes('mods fresh'))).toBe(true);
+    expect(lines.some(line => line.includes('mods stale'))).toBe(true);
+    expect(lines.join('\n')).not.toContain('Demo');
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('previous sync is still running'));
+  } finally {
+    stop();
+    vi.restoreAllMocks();
+    vi.useRealTimers();
+  }
+});

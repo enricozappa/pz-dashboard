@@ -1,9 +1,9 @@
 # Project instructions
 
-Read [PROJECT_SPEC.md](PROJECT_SPEC.md) in full before implementation. It governs architecture, scope, privacy, and phase gates. Record evidence and unresolved questions in English.
+Read [PROJECT_SPEC.md](PROJECT_SPEC.md) and [docs/poc-results.md](docs/poc-results.md) before implementation. The November 25 occupied-player observation completes the PoC. Reuse the probe, verified schemas and sanitized fixtures. Write code, documentation and the interface in English.
 
-Phase 0 is a standalone TypeScript terminal probe. Use only the approved initial dependencies. Obtain explicit maintainer approval for live operations and review the findings before Phase 1.
+Keep one npm workspace repository with a React/Vite/Tailwind/TanStack Query client, an Express backend and shared public Zod contracts. Use strict TypeScript, ESLint, Vitest, tsx and the root lockfile.
 
-The target is one npm workspace repository with a React/Vite client, standalone Express service, shared public Zod contracts, and a single backend process. Follow the transfer-mode decision in section 6.1. Keep FTP credentials, serialized file-queue access, secrets, and in-memory caching on the backend. Publish only sanitized observations about connected characters. Distinguish unavailable, stale, and confirmed empty data.
+One backend process owns scheduled refreshes, the shared mod queue, credentials and the latest snapshot in memory. Follow sections 4–6 of the spec for transport, queue ownership, validation and privacy. Publish the gameplay fields of every connected character. Keep account usernames, Steam names and IDs, IP addresses and private configuration out of public records. Use “Unknown character” when the character name is missing or would reveal an identifier. Preserve partial results and distinguish stale, unavailable and confirmed empty observations.
 
-Use strict TypeScript. Later phases use ESLint and Vitest and exclude Prettier. Seek approval for dependency, architecture, phase, or public-field changes.
+Proceed autonomously with ordinary local implementation and offline verification. Run type checking, lint, tests and the build. Ask before significant architecture changes, dependencies outside the approved stack, destructive changes, unapproved remote operations or production deployment. Use fixtures for routine tests.

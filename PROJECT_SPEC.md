@@ -11,9 +11,9 @@ Keep the code understandable, typed, secure within the hosting constraints, and 
 Build one responsive page showing:
 
 - Server status and the exact game version, if verified.
-- Number and character names of connected players only.
+- Number and character names of all currently connected players on the cooperative PvE server.
 - Player coordinates (X/Y, and Z if available).
-- Zombie kills, hours survived and skills for connected characters, with expandable skill details.
+- Zombie kills and hours survived for connected characters, with expandable skill levels and XP.
 - Configured mods and Workshop IDs.
 - Reported explored cells, with the source date if known.
 - Last game-server restart and uptime, if verified.
@@ -48,10 +48,11 @@ flowchart LR
     E --> R[React dashboard]
 ```
 
-- Run one backend process and one external producer of the mod's request file.
+- Start in mock mode by default, even when FTP credentials are present. In live mode (`--live`), the single backend process is the sole external producer of the mod's request file.
 - Refresh once at backend startup, then every five minutes, even with no visitors. Use a native timer and never overlap cycles.
 - Store the latest validated results in ordinary in-memory state. No cache library, per-field TTL or HTTP-triggered refresh is needed.
 - Preserve successful sections if another source fails. Retain prior valid data on failure and mark it stale with its last successful retrieval time.
+- Log each sync's trigger, elapsed time and section freshness in the Node terminal with UTC timestamps. In live mode, log FTP connection attempts, batch submissions and skipped or unresolved batches. Keep player data, credentials and raw upstream messages out of logs.
 - Express exposes `GET /api/v1/dashboard` (the snapshot) and `GET /api/v1/health` (local application health only). HTTP requests never initiate FTP operations. Return a usable partial snapshot with 200, or a sanitized 503 if none exists.
 - React fetches the snapshot with TanStack Query every 60 seconds while visible; disable background interval polling.
 - During development use the Vite `/api` proxy. In production Express serves the React build and API on the same origin, over HTTPS at the public boundary.
@@ -79,10 +80,12 @@ Read these known paths as needed during refreshes, preferably over the same cont
 | File | Information |
 | --- | --- |
 | `Server/servertest.ini` | `Mods` and `WorkshopItems` only; do not expose the raw file |
-| `gportal_zomboid_savemeta.json` | `active.stats.exploredCells`, build and source timestamp |
+| `gportal_zomboid_savemeta.json` | `active.stats.exploredCells`, `active.stats.build` and `active.stats.modified` |
 | `Lua/jsonapi-resp-init.json` | Candidate game-server startup timestamp |
 
-Build `B42`, world format version and exact game version are different. Never substitute one for another. A recently downloaded metadata file can still contain old data. Do not guess its timezone or equate explored cells with chunks or exploration percentage. Exact running version and startup time remain optional until verified. Do not download the SQLite player databases or repeatedly download large logs.
+**World source date** shows G-Portal's `active.stats.modified` timestamp alongside the reported explored-cell count. Preserve its precision and show “Timezone unspecified” when it has no offset. **Last successful sync** records when the backend last refreshed at least one dashboard section. The source date can stay the same across many syncs. The in-game clock has no verified source in this MVP.
+
+Build `B42`, world format version and exact game version are different. Never substitute one for another or equate explored cells with chunks or exploration percentage. Exact running version and startup time remain optional until verified. Do not download the SQLite player databases or repeatedly download large logs.
 
 ## 6. Security and configuration
 
@@ -90,24 +93,13 @@ G-Portal support confirmed FTP only; the maintainer accepts the transport risk f
 
 Plain FTP exposes credentials and data to interception and modification on the backend-to-host link. Public HTTPS does not fix this limitation. Keep credentials out of Git, logs, browser bundles and public responses; use `.env.example` with placeholders. Use limited FTP privileges if available.
 
-The public API is read-only. Allow only fixed backend-controlled FTP paths and mod commands. Never expose raw upstream payloads, usernames, Steam IDs, IP addresses or private configuration. Publish character data only with players' agreement. Validate external data at runtime with Zod. Keep timeouts, transfer sizes and polling bounded. Use Helmet, HTTP rate limiting and sanitized errors. Mock development must never accidentally contact G-Portal.
+The public API is read-only. Allow only fixed backend-controlled FTP paths and mod commands. Share gameplay fields for every connected character. Keep raw upstream payloads, server account usernames, Steam account names and IDs, IP addresses and private configuration out of the API and browser. Match stats privately and use only the mod's character-name field as a candidate public name. Use “Unknown character” when the name is missing or identifies an account. Validate external data at runtime with Zod. Keep timeouts, transfer sizes and polling bounded. Use Helmet, HTTP rate limiting and sanitized errors. Mock development must never accidentally contact G-Portal.
 
 ## 7. Current progress and next steps
 
-Do not restart the project or repeat completed tests. Keep `docs/poc-results.md` as the detailed evidence log.
+The PoC verified queue publication, response cleanup and empty-player responses with `PauseEmpty` enabled. On November 25, 2026, two fresh snapshots from the live dashboard arrived 300.409 seconds apart. The rendered page matched the API for one connected character's name, X/Y coordinates, zombie kills, hours survived, and the level and XP of each of 42 skills. Configured mods, Workshop IDs and world metadata also matched. See the [live validation record](docs/poc-results.md#live-dashboard-validation-november-25-2026).
 
-Already reported successful:
-
-- FTP login, directory listing and read-only configuration/metadata inspection.
-- Installed mod request syntax inspection and direct upload of a 211-byte batch.
-- `sessions`, `status` and `playerstats` with zero connected players, including `PauseEmpty` enabled; responses observed in about 2.3–2.5 seconds and test-owned responses cleaned up.
-
-Next:
-
-1. Repeat the existing probe with a consenting connected player to verify character name, coordinates, stats, skill fields, units and matching identifiers. Use the established read-only batch. If no player is available, record the limitation and use synthetic fixtures for local work; do not claim live player data is verified.
-2. Implement the smallest working Express backend with the scheduled refresh, shared public schemas and snapshot endpoint. Supply simple synthetic data for offline development and testing.
-3. Build the single-page React dashboard against that endpoint. Make it responsive, keyboard-accessible and readable. Use native disclosure controls for skills.
-4. Verify the production build, static serving, documentation and local mock startup. Consider CI/CD and deployment after the application works. Hosting must support a persistent Node.js process and outbound FTP; do not deploy without approval.
+Use sanitized fixtures for routine development. Validate live changes through the running dashboard's scheduled observations. Hosting must support a persistent Node.js process and outbound FTP. Production deployment requires approval.
 
 Do not block implementation on exact version discovery, a server restart to verify uptime, or metadata freshness investigations. These can be addressed later without inventing values.
 

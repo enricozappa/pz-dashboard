@@ -1,0 +1,32 @@
+import type { Dashboard } from '@pz/shared';
+import { logEvent } from './log.ts';
+import type { Sources } from './sources.ts';
+
+export function startRefresh(load: () => Sources | Promise<Sources>, update: (data: Sources) => Dashboard | undefined) {
+  let running = false;
+  async function refresh(trigger: 'startup' | 'scheduled') {
+    if (running) {
+      logEvent('Scheduled sync skipped. The previous sync is still running.', 'warn');
+      return;
+    }
+    running = true;
+    const started = performance.now();
+    logEvent(`Dashboard sync started (${trigger}).`);
+    let snapshot: Dashboard | undefined;
+    try {
+      snapshot = update(await load());
+    } catch {
+      logEvent('Dashboard refresh incomplete.', 'warn');
+      snapshot = update({});
+    } finally {
+      running = false;
+    }
+    const summary = snapshot
+      ? `Server ${snapshot.server.state}, players ${snapshot.players.state}, mods ${snapshot.mods.state}, Workshop IDs ${snapshot.workshopIds.state}, world ${snapshot.world.state}.`
+      : 'No snapshot available.';
+    logEvent(`Dashboard sync finished in ${Math.round(performance.now() - started)} ms. ${summary}`);
+  }
+  void refresh('startup');
+  const timer = setInterval(() => void refresh('scheduled'), 5 * 60_000);
+  return () => clearInterval(timer);
+}
