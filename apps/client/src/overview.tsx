@@ -59,7 +59,7 @@ export function Overview({ data, disconnected }: { data: Dashboard; disconnected
   const presenceStale = isStale(players, disconnected);
   const serverStale = isStale(server, disconnected);
   const serverStatus = server.value ? (serverStale ? 'Last seen online' : 'Online') : 'Unavailable';
-  const worldDate = world.value?.sourceDate;
+  const worldDate = world.value?.sourceDate?.replace('T', ' ').replace(/\.\d+/, '');
   return <>
     {disconnected && <p className="notice" role="status">Dashboard refresh failed. Showing the last observations received.</p>}
     <dl className="metrics">
@@ -89,9 +89,7 @@ export function Overview({ data, disconnected }: { data: Dashboard; disconnected
           <div><dt>Exact game version</dt><dd>{data.gameVersion ?? 'Unavailable'}</dd></div>
           <div><dt>Last server restart</dt><dd>{data.lastRestartAt ?? 'Unavailable'}</dd></div>
           <div><dt>Server uptime</dt><dd>{data.uptimeSeconds ?? 'Unavailable'}</dd></div>
-          <div><dt>World source date</dt><dd>{worldDate?.replace('T', ' ') ?? 'Unavailable'}
-            {worldDate && !/(Z|[+-]\d{2}:\d{2})$/.test(worldDate) && <small>Timezone unspecified</small>}
-          </dd></div>
+          <div><dt>World source date</dt><dd>{worldDate ?? 'Unavailable'}</dd></div>
         </dl>
         <StaleNote section={world} disconnected={disconnected}/>
       </section>

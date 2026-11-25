@@ -17,6 +17,15 @@ function render(data: Dashboard, disconnected = false) {
   return renderToStaticMarkup(createElement(Overview, { data, disconnected }));
 }
 
+test.each([
+  ['2026-11-20T10:50:26.409136', '2026-11-20 10:50:26'],
+  ['2026-11-20T10:50:26.409136+01:00', '2026-11-20 10:50:26+01:00'],
+  [null, 'Unavailable']
+])('displays the world source date %s without fractional seconds', (sourceDate, expected) => {
+  const world = { state: 'fresh', at, value: { sourceDate, exploredCells: 699, build: 'B42' } } as const;
+  expect(render({ ...empty, world })).toContain(`<dt>World source date</dt><dd>${expected}</dd>`);
+});
+
 test('distinguishes confirmed empty sessions from unavailable sessions', () => {
   expect(render(empty)).toContain('No players are connected.');
   const unknown = render({ ...empty, players: unavailable });

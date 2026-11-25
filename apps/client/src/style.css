@@ -60,7 +60,6 @@ th, td { padding: .45rem; text-align: right; border-bottom: 1px solid var(--line
 th:first-child { text-align: left; }
 .rows > div { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; padding: .55rem 0; border-top: 1px solid var(--line); }
 .rows dd { text-align: right; overflow-wrap: anywhere; min-width: 0; }
-.rows small { display: block; font: .8rem/1.5 system-ui, sans-serif; color: var(--muted); }
 .tags { display: flex; flex-wrap: wrap; gap: .4rem; margin-top: .6rem; }
 .tags li { padding: .2rem .55rem; border: 1px solid var(--line); background: #f6f7f1; border-radius: .2rem; overflow-wrap: anywhere; max-width: 100%; }
 .notice, .stale { color: #805008; }

@@ -85,7 +85,7 @@ Read these known paths as needed during refreshes, preferably over the same cont
 | `gportal_zomboid_savemeta.json` | `active.stats.exploredCells`, `active.stats.build` and `active.stats.modified` |
 | `Lua/jsonapi-resp-init.json` | Candidate game-server startup timestamp |
 
-**World source date** shows G-Portal's `active.stats.modified` timestamp alongside the reported explored-cell count. Preserve its precision and show “Timezone unspecified” when it has no offset. **Last successful sync** records when the backend last refreshed at least one dashboard section. The source date can stay the same across many syncs. The in-game clock has no verified source in this MVP.
+**World source date** shows G-Portal's `active.stats.modified` timestamp alongside the reported explored-cell count. The API preserves the original timestamp. The dashboard displays the date and time to whole seconds and includes a timezone only when the source supplies one. **Last successful sync** records when the backend last refreshed at least one dashboard section. The source date can stay the same across many syncs. The in-game clock has no verified source in this MVP.
 
 Build `B42`, world format version and exact game version are different. Never substitute one for another or equate explored cells with chunks or exploration percentage. Exact running version and startup time remain optional until verified. Do not download the SQLite player databases or repeatedly download large logs.
 
