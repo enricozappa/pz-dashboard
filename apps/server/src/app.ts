@@ -7,6 +7,12 @@ import type { Dashboard } from '@pz/shared';
 export function createApp(read: () => Dashboard | undefined) {
   const app = express();
   const viewers = new Set<Response>();
+  let nextTick = 0;
+  let syncing = false;
+  function sendSchedule(res: Response) {
+    const remainingMs = Math.max(0, nextTick - Date.now());
+    res.write(`event: schedule\ndata: ${JSON.stringify({ remainingMs, syncing })}\n\n`);
+  }
   app.use(helmet({ contentSecurityPolicy: { directives: { scriptSrc: ["'self'"], styleSrc: ["'self'"] } } }));
   app.use('/api', (_req, res, next) => {
     res.set('Cache-Control', 'no-store');
@@ -25,6 +31,7 @@ export function createApp(read: () => Dashboard | undefined) {
     res.set({ 'Content-Type': 'text/event-stream', 'X-Accel-Buffering': 'no' });
     res.write(': watching\n\n');
     viewers.add(res);
+    if (nextTick) sendSchedule(res);
     // SSE comments keep idle proxies from closing a visible tab's connection.
     const heartbeat = setInterval(() => res.write(': watching\n\n'), 25_000);
     res.once('close', () => {
@@ -47,6 +54,11 @@ export function createApp(read: () => Dashboard | undefined) {
   app.use(onError);
   return {
     app,
+    publishSchedule(deadline: number, inProgress: boolean) {
+      nextTick = deadline;
+      syncing = inProgress;
+      for (const viewer of viewers) sendSchedule(viewer);
+    },
     hasViewers: () => viewers.size > 0,
     closeViewers() {
       for (const viewer of viewers) viewer.end();

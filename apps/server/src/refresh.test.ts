@@ -11,16 +11,21 @@ test('waits for the timer, skips overlapping refreshes and recovers on a later t
   const update = vi.fn(createSnapshotStore('mock').update);
   const info = vi.spyOn(console, 'info').mockImplementation(() => {});
   const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
-  const stop = startRefresh(load, update, () => true);
+  const schedule = vi.fn();
+  const initialTick = Date.now() + 300_000;
+  const stop = startRefresh(load, update, () => true, schedule);
   try {
     expect(load).not.toHaveBeenCalled();
+    expect(schedule).toHaveBeenLastCalledWith(initialTick, false);
     await vi.advanceTimersByTimeAsync(300_000);
     expect(load).toHaveBeenCalledTimes(1);
+    expect(schedule).toHaveBeenLastCalledWith(initialTick + 300_000, true);
     await vi.advanceTimersByTimeAsync(300_000);
     expect(load).toHaveBeenCalledTimes(1);
     finish({ ini: 'Mods=Demo' });
     await vi.advanceTimersByTimeAsync(600_000);
     expect(load).toHaveBeenCalledTimes(3);
+    expect(schedule).toHaveBeenLastCalledWith(initialTick + 1_200_000, false);
     expect(update.mock.calls).toEqual([[{ ini: 'Mods=Demo' }], [{}], [{}]]);
     const lines = info.mock.calls.map(([line]) => line);
     expect(lines.filter(line => line.includes('sync started (scheduled)'))).toHaveLength(3);

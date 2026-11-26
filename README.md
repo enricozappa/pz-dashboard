@@ -5,6 +5,7 @@ A public, read-only dashboard for a Project Zomboid Build 42 server. It shows se
 ## Live refresh
 
 - **Every five minutes**, the backend starts at most one FTP sync if a dashboard tab is visible. All viewers share that sync.
+- **Next scheduled sync** counts down on the dashboard and in the Node terminal, including while the first snapshot is pending. Visible tabs read the updated cache when the sync finishes.
 - **Every minute**, visible tabs read the cached snapshot. Opening or reloading a tab also reads the cache and keeps the FTP schedule unchanged.
 - **When all tabs are hidden or closed**, the backend skips the next scheduled sync and marks cached observations stale. A returning viewer can see the last snapshot while waiting for the next sync.
 - **After a live restart**, the cache is empty. Keep a tab visible for the next scheduled sync to see the first snapshot.

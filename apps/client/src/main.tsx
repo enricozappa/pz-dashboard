@@ -1,17 +1,15 @@
-import { useEffect } from 'react';
 import { createRoot } from 'react-dom/client';
 import { QueryClient, QueryClientProvider, useQuery } from '@tanstack/react-query';
 import { dashboardSchema } from '@pz/shared';
 import { Overview } from './overview.tsx';
 import { SyncStatus } from './sync-status.tsx';
-import { watchWhileVisible } from './watch.ts';
+import { SyncCountdown } from './countdown.tsx';
 import './style.css';
 
 const client = new QueryClient();
 class SnapshotUnavailable extends Error {}
 
 function App() {
-  useEffect(watchWhileVisible, []);
   const query = useQuery({
     queryKey: ['dashboard'],
     queryFn: async ({ signal }) => {
@@ -43,6 +41,7 @@ function App() {
         </div>
         <h1>Server overview</h1>
         {query.data && <SyncStatus data={query.data} disconnected={query.isError}/>}
+        <SyncCountdown/>
       </div>
       {query.data
         ? <Overview data={query.data} disconnected={query.isError}/>

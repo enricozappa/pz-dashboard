@@ -14,11 +14,11 @@ function main() {
   const store = createSnapshotStore(live ? 'live' : 'mock');
   if (!live) store.update(mockSource());
   const port = z.coerce.number().int().min(1).max(65535).parse(process.env.PORT ?? 3000);
-  const { app, hasViewers, closeViewers } = createApp(store.read);
+  const { app, hasViewers, closeViewers, publishSchedule } = createApp(store.read);
   const server = app.listen(port, () => {
     console.log(`Dashboard listening on port ${port} (${live ? 'live' : 'mock'}).`);
     // Start only after this process owns the listening port.
-    const stop = startRefresh(load, store.update, hasViewers);
+    const stop = startRefresh(load, store.update, hasViewers, publishSchedule);
     server.once('close', stop);
   });
   for (const signal of ['SIGTERM', 'SIGINT'] as const) {

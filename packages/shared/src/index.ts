@@ -1,5 +1,16 @@
 import { z } from 'zod';
 
+export const refreshScheduleSchema = z.object({
+  remainingMs: z.int().nonnegative(),
+  syncing: z.boolean()
+});
+export type RefreshSchedule = z.infer<typeof refreshScheduleSchema>;
+
+export function formatCountdown(milliseconds: number) {
+  const seconds = Math.max(0, Math.ceil(milliseconds / 1000));
+  return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
+}
+
 // All public observations distinguish a verified empty value from a failed read.
 function observation<T extends z.ZodType>(value: T) {
   return z.union([

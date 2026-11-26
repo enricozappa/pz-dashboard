@@ -37,16 +37,16 @@ test('HTTP reads serve only the cached snapshot and local application health', a
 
 test('only a scheduled tick with a connected viewer loads data', async () => {
   const store = createSnapshotStore('live');
-  const { app, hasViewers, closeViewers } = createApp(store.read);
+  const { app, hasViewers, closeViewers, publishSchedule } = createApp(store.read);
   const server = app.listen(0, '127.0.0.1');
   await once(server, 'listening');
   const url = `http://127.0.0.1:${(server.address() as AddressInfo).port}/api/v1/dashboard`;
   const watch = (controller: AbortController) => fetch(url + '/watch', {
     headers: { Accept: 'text/event-stream' }, signal: controller.signal
   });
-  vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
+  vi.useFakeTimers({ toFake: ['Date', 'setInterval', 'clearInterval'] });
   const load = vi.fn(mockSource);
-  const stop = startRefresh(load, store.update, hasViewers);
+  const stop = startRefresh(load, store.update, hasViewers, publishSchedule);
   const first = new AbortController();
   const second = new AbortController();
   try {
@@ -55,6 +55,9 @@ test('only a scheduled tick with a connected viewer loads data', async () => {
     expect((await fetch(url)).status).toBe(503);
     const response = await watch(first);
     expect(response.headers.get('content-type')).toContain('text/event-stream');
+    const reader = response.body!.getReader();
+    const initial = new TextDecoder().decode((await reader.read()).value);
+    expect(initial).toContain('event: schedule\ndata: {"remainingMs":270000,"syncing":false}');
     await vi.advanceTimersByTimeAsync(269_999);
     await watch(second);
     first.abort();

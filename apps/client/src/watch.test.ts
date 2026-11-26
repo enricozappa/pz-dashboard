@@ -8,20 +8,26 @@ test('opens one connection while visible and closes it on hide, navigation and u
   const close = vi.fn();
   vi.stubGlobal('document', page);
   vi.stubGlobal('window', browser);
-  vi.stubGlobal('EventSource', class {
-    constructor(url: string) { opened.push(url); }
+  const streams: EventTarget[] = [];
+  vi.stubGlobal('EventSource', class extends EventTarget {
+    constructor(url: string) { super(); opened.push(url); streams.push(this); }
     close = close;
   });
-  const stop = watchWhileVisible();
+  const onSchedule = vi.fn();
+  const stop = watchWhileVisible(onSchedule);
   try {
     expect(opened).toEqual([]);
     page.visibilityState = 'visible';
     page.dispatchEvent(new Event('visibilitychange'));
     browser.dispatchEvent(new Event('pageshow'));
     expect(opened).toEqual(['/api/v1/dashboard/watch']);
+    const schedule = { remainingMs: 123456, syncing: false };
+    streams[0].dispatchEvent(new MessageEvent('schedule', { data: JSON.stringify(schedule) }));
+    expect(onSchedule).toHaveBeenLastCalledWith(schedule);
     page.visibilityState = 'hidden';
     page.dispatchEvent(new Event('visibilitychange'));
     expect(close).toHaveBeenCalledTimes(1);
+    expect(onSchedule).toHaveBeenLastCalledWith(null);
     page.visibilityState = 'visible';
     page.dispatchEvent(new Event('visibilitychange'));
     browser.dispatchEvent(new Event('pagehide'));

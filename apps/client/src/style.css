@@ -30,6 +30,7 @@ h1, h2, h3 { text-wrap: pretty; overflow-wrap: anywhere; }
 h1 { margin: .5rem 0 .7rem; font: 760 clamp(2.5rem, 5.2vw, 4.45rem)/1.05 "Barlow Condensed", "Arial Narrow", system-ui, sans-serif; letter-spacing: -.055em; }
 .banner > .sync-time { color: #e6e6d7; font-size: .9rem; }
 .banner time { font-family: var(--mono); }
+.sync-countdown { margin-top: .35rem; font: 500 .9rem/1.5 var(--mono); font-variant-numeric: tabular-nums; }
 .metrics { display: grid; grid-template-columns: repeat(4, 1fr); background: #fff; border: 1px solid var(--line); border-top: 0; border-radius: 0 0 .4rem .4rem; }
 .metrics > div { padding: 1.25rem clamp(.85rem, 2vw, 1.8rem); border-left: 1px solid var(--line); }
 .metrics > div:first-child { border-left: 0; }
