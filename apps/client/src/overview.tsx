@@ -15,6 +15,7 @@ function formatUptime(seconds: number) {
 
 function Character({ character }: { character: Roster['characters'][number] }) {
   const stats = character.stats.value;
+  const skills = stats?.skills.filter(skill => skill.xp > 0).sort((a, b) => b.xp - a.xp);
   return <article className="character">
     <div className="character-head">
       <span className="initial" aria-hidden="true">{character.name.charAt(0)}</span>
@@ -28,14 +29,16 @@ function Character({ character }: { character: Roster['characters'][number] }) {
       <div><dt>Zombie kills</dt><dd>{stats?.zombieKills.toLocaleString() ?? 'Unavailable'}</dd></div>
       <div><dt>Hours survived</dt><dd>{stats?.hoursSurvived.toLocaleString() ?? 'Unavailable'}</dd></div>
     </dl>
-    {stats ? <details>
-      <summary>Skills <span>({stats.skills.length})</span></summary>
-      {stats.skills.length ? <table>
-        <thead><tr><th scope="col">Skill</th><th scope="col">Level</th><th scope="col">XP</th></tr></thead>
-        <tbody>{stats.skills.map(skill => <tr key={skill.name}>
-          <th scope="row">{skill.name}</th><td>{skill.level}</td><td>{skill.xp.toLocaleString()}</td>
-        </tr>)}</tbody>
-      </table> : <p>No skills reported.</p>}
+    {skills ? <details>
+      <summary>Skills <span>({skills.length})</span></summary>
+      {skills.length ? <div className="skill-list" role="region" aria-label={`Skills for ${character.name}`} tabIndex={0}>
+        <table>
+          <thead><tr><th scope="col">Skill</th><th scope="col">Level</th><th scope="col" aria-sort="descending">XP</th></tr></thead>
+          <tbody>{skills.map(skill => <tr key={skill.name}>
+            <th scope="row">{skill.name}</th><td>{skill.level}</td><td>{skill.xp.toLocaleString()}</td>
+          </tr>)}</tbody>
+        </table>
+      </div> : <p>No skills with XP.</p>}
     </details> : <p className="secondary">Skills unavailable</p>}
   </article>;
 }

@@ -113,7 +113,9 @@ test('preserves timestamps and labels the last observed roster stale after a fai
   state.update({}, second);
   expect(state.read()).toMatchObject({
     lastSyncedAt: first, world: { state: 'stale', at: first }, server: { state: 'stale', at: first },
-    players: { state: 'stale', at: first, value: { characters: [{ stats: { state: 'stale', at: first } }] } }
+    players: { state: 'stale', at: first, value: { characters: [
+      { stats: { state: 'stale', at: first } }, { stats: { state: 'stale', at: first } }
+    ] } }
   });
 });
 

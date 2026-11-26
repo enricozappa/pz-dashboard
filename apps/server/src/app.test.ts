@@ -73,7 +73,8 @@ test('only a scheduled tick with a connected viewer loads data', async () => {
     const retained = (await (await fetch(url)).json()).players;
     expect(retained).toMatchObject({
       at: observed.at, state: 'stale', value: { count: observed.value.count, characters: [
-        { name: observed.value.characters[0].name, stats: { state: 'stale' } }
+        { name: observed.value.characters[0].name, stats: { state: 'stale' } },
+        { name: observed.value.characters[1].name, stats: { state: 'stale' } }
       ] }
     });
     expect(load).toHaveBeenCalledTimes(1);

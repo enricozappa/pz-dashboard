@@ -4,10 +4,28 @@ import playerstats from '../../../docs/fixtures/admin-session/playerstats.json' 
 import type { Sources } from './sources.ts';
 
 const mockRestartMs = Date.now() - 7_440_000;
+const survivor = { username: 'mock-account-two', name: 'Morgan Reed' };
+const survivorStats = {
+  ...survivor, zombieKills: 128, hoursSurvived: 96.5,
+  skills: {
+    Fitness: { level: 5, xp: 1850 }, Strength: { level: 5, xp: 2100 },
+    Sprinting: { level: 2, xp: 230 }, Lightfooted: { level: 1, xp: 85 },
+    Nimble: { level: 2, xp: 175 }, Sneaking: { level: 3, xp: 420 },
+    Axe: { level: 3, xp: 480 }, Spear: { level: 1, xp: 90 },
+    Aiming: { level: 1, xp: 80 }, Reloading: { level: 0, xp: 24 },
+    Carpentry: { level: 4, xp: 890 }, Cooking: { level: 3, xp: 510 },
+    Maintenance: { level: 2, xp: 225 }, Mechanics: { level: 2, xp: 195 },
+    Tailoring: { level: 1, xp: 120 }, FirstAid: { level: 0, xp: 42.5 },
+    Fishing: { level: 3, xp: 465 }, Trapping: { level: 1, xp: 105 }
+  }
+};
 
 export function mockSource(): Sources {
+  const players = [...sessions.response.players, { ...survivor, x: 124, y: 213 }];
   return {
-    sessions, status: { ...status, timestamp: Date.now() }, playerstats,
+    sessions: { ...sessions, response: { playerCount: players.length, players } },
+    status: { ...status, timestamp: Date.now(), response: { ...status.response, playerCount: players.length } },
+    playerstats: { ...playerstats, response: { players: [...playerstats.response.players, survivorStats] } },
     restartMs: mockRestartMs,
     gameVersion: '42.22.2',
     ini: 'Mods=DemoA;DemoB\nWorkshopItems=100',
