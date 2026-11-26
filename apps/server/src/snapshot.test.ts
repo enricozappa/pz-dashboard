@@ -119,6 +119,15 @@ test('preserves timestamps and labels the last observed roster stale after a fai
   });
 });
 
+test('publishes mod IDs without a leading slash or backslash', () => {
+  const state = store();
+  state.update({ ini: 'Mods=/jsonapi;\\DemoA;DemoB\nWorkshopItems=00100' }, first);
+  expect(state.read()).toMatchObject({
+    mods: { state: 'fresh', value: ['jsonapi', 'DemoA', 'DemoB'] },
+    workshopIds: { state: 'fresh', value: ['00100'] }
+  });
+});
+
 test('uses sessions for membership and preserves independently valid sections', () => {
   const state = store();
   state.update({ ...mockSource(), sessions: { ...sessions, response: { playerCount: 1, players: [] } },

@@ -34,9 +34,13 @@ export const statsSchema = envelope(z.object({
 
 export function configuredList(input: string | undefined, key: 'Mods' | 'WorkshopItems') {
   if (input === undefined) return undefined;
-  const pattern = key === 'WorkshopItems' ? /^\d{1,20}$/ : /^\\?[\p{L}\p{N} !._+()\[\]'’-]{1,120}$/u;
+  const item = key === 'WorkshopItems'
+    ? z.string().regex(/^\d{1,20}$/)
+    : z.string().transform(id => id.replace(/^[\\/]/, '')).pipe(
+        z.string().regex(/^[\p{L}\p{N} !._+()\[\]'’-]{1,120}$/u)
+      );
   try {
-    return z.array(z.string().regex(pattern)).safeParse(iniList(input, key)).data;
+    return z.array(item).safeParse(iniList(input, key)).data;
   } catch {
     return undefined;
   }
