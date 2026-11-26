@@ -8,7 +8,7 @@ import { SyncStatus } from './sync-status.tsx';
 const at = '2026-11-25T08:00:00.000Z';
 const unavailable = { state: 'unavailable', value: null, at: null } as const;
 const empty: Dashboard = {
-  mode: 'mock', lastSyncedAt: at, gameVersion: null, lastRestartAt: null, uptimeSeconds: null,
+  mode: 'mock', lastSyncedAt: at, gameVersion: unavailable, lastRestartAt: unavailable, uptimeSeconds: unavailable,
   server: { state: 'fresh', value: 'online', at },
   players: { state: 'fresh', at, value: { count: 0, characters: [] } },
   mods: unavailable, workshopIds: unavailable, world: unavailable
@@ -27,6 +27,18 @@ test.each([
 ])('displays the world source date %s without fractional seconds', (sourceDate, expected) => {
   const world = { state: 'fresh', at, value: { sourceDate, exploredCells: 699, build: 'B42' } } as const;
   expect(render({ ...empty, world })).toContain(`<dt>World source date</dt><dd>${expected}</dd>`);
+});
+
+test('shows version, localized restart time and observed uptime in the existing rows', () => {
+  const previous = '2026-11-25T07:55:00.000Z';
+  const html = render({ ...empty, gameVersion: { state: 'fresh', at, value: '42.22.2' },
+    lastRestartAt: { state: 'fresh', at, value: previous },
+    uptimeSeconds: { state: 'stale', at: previous, value: 93784 } });
+  expect(html).toContain('<dt>Exact game version</dt><dd>42.22.2</dd>');
+  expect(html).toContain('<dt>Last server restart</dt><dd><time dateTime="' + previous + '">');
+  expect(html).toContain('<dt>Server uptime</dt><dd>1d 2h 3m 4s</dd>');
+  expect(html).toContain('Server uptime · Last observed');
+  expect(render({ ...empty, uptimeSeconds: { state: 'fresh', at, value: 0 } })).toContain('<dd>0s</dd>');
 });
 
 test('distinguishes confirmed empty sessions from unavailable sessions', () => {

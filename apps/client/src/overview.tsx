@@ -5,6 +5,14 @@ function isStale(section: Observation<unknown>, disconnected: boolean) {
   return section.state === 'stale' || (disconnected && section.state === 'fresh');
 }
 
+function formatUptime(seconds: number) {
+  const days = Math.floor(seconds / 86400);
+  const hours = Math.floor(seconds / 3600) % 24;
+  const minutes = Math.floor(seconds / 60) % 60;
+  return [days && days + 'd', hours && hours + 'h', minutes && minutes + 'm', seconds % 60 + 's']
+    .filter(Boolean).join(' ');
+}
+
 function Character({ character }: { character: Roster['characters'][number] }) {
   const stats = character.stats.value;
   return <article className="character">
@@ -72,9 +80,13 @@ export function Overview({ data, disconnected }: { data: Dashboard; disconnected
         <h2>Server &amp; world</h2>
         <dl className="rows">
           <div><dt>Reported build</dt><dd>{world.value?.build ?? 'Unavailable'}</dd></div>
-          <div><dt>Exact game version</dt><dd>{data.gameVersion ?? 'Unavailable'}</dd></div>
-          <div><dt>Last server restart</dt><dd>{data.lastRestartAt ?? 'Unavailable'}</dd></div>
-          <div><dt>Server uptime</dt><dd>{data.uptimeSeconds ?? 'Unavailable'}</dd></div>
+          <div><dt>Exact game version</dt><dd>{data.gameVersion.value ?? 'Unavailable'}</dd></div>
+          <div><dt>Last server restart</dt><dd>{data.lastRestartAt.value
+            ? <time dateTime={data.lastRestartAt.value}>{new Date(data.lastRestartAt.value).toLocaleString(undefined, {
+                dateStyle: 'medium', timeStyle: 'long'
+              })}</time> : 'Unavailable'}</dd></div>
+          <div><dt>Server uptime</dt><dd>{data.uptimeSeconds.value === null
+            ? 'Unavailable' : formatUptime(data.uptimeSeconds.value)}</dd></div>
           <div><dt>World source date</dt><dd>{worldDate ?? 'Unavailable'}</dd></div>
         </dl>
       </section>

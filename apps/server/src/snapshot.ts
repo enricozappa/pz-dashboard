@@ -86,7 +86,16 @@ export function createSnapshotStore(mode: Dashboard['mode']) {
       previousStats = nextStats;
       roster = { count: sessions.playerCount, characters };
     }
-    const server = observed<'online'>(statusSchema.safeParse(sources.status).success ? 'online' : undefined, at, snapshot?.server);
+    const status = statusSchema.safeParse(sources.status).data;
+    const server = observed<'online'>(status ? 'online' : undefined, at, snapshot?.server);
+    const restart = sources.restartMs;
+    const restartIso = restart === undefined ? undefined : new Date(restart).toISOString();
+    const lastRestartAt = observed(restartIso, at, snapshot?.lastRestartAt);
+    const previousBoot = restartIso === undefined || restartIso === snapshot?.lastRestartAt.value ? snapshot : undefined;
+    const gameVersion = observed(sources.gameVersion, at, previousBoot?.gameVersion);
+    const elapsed = status && restart !== undefined && status.timestamp >= restart && status.timestamp <= Date.parse(at)
+      ? Math.floor((status.timestamp - restart) / 1000) : undefined;
+    const uptimeSeconds = observed(elapsed, at, previousBoot?.uptimeSeconds);
     const players = observed(roster, at, snapshot?.players);
     if (players.state === 'stale') {
       players.value = { ...players.value, characters: players.value.characters.map(character => ({
@@ -96,12 +105,12 @@ export function createSnapshotStore(mode: Dashboard['mode']) {
     const mods = observed(configuredList(sources.ini, 'Mods'), at, snapshot?.mods);
     const workshopIds = observed(configuredList(sources.ini, 'WorkshopItems'), at, snapshot?.workshopIds);
     const world = observed(reportedWorld(sources.metadata), at, snapshot?.world);
-    const fresh = [server, players, mods, workshopIds, world].some(section => section.state === 'fresh');
+    const fresh = [server, players, mods, workshopIds, world, lastRestartAt, gameVersion, uptimeSeconds].some(section => section.state === 'fresh');
     const lastSyncedAt = fresh ? at : snapshot?.lastSyncedAt;
     if (lastSyncedAt) {
       snapshot = dashboardSchema.parse({
         mode, lastSyncedAt, server, players, mods, workshopIds, world,
-        gameVersion: null, lastRestartAt: null, uptimeSeconds: null
+        gameVersion, lastRestartAt, uptimeSeconds
       });
     }
     return snapshot;

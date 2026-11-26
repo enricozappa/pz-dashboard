@@ -36,7 +36,9 @@ export function startRefresh(
       running = false;
     }
     const summary = snapshot
-      ? `Server ${snapshot.server.state}, players ${snapshot.players.state}, mods ${snapshot.mods.state}, Workshop IDs ${snapshot.workshopIds.state}, world ${snapshot.world.state}.`
+      ? `Server ${snapshot.server.state}, players ${snapshot.players.state}, mods ${snapshot.mods.state}, ` +
+        `Workshop IDs ${snapshot.workshopIds.state}, world ${snapshot.world.state}, version ${snapshot.gameVersion.state}, ` +
+        `restart ${snapshot.lastRestartAt.state}, uptime ${snapshot.uptimeSeconds.state}.`
       : 'No snapshot available.';
     logEvent(`Dashboard sync finished in ${Math.round(performance.now() - started)} ms. ${summary}`);
   }

@@ -8,6 +8,18 @@ export interface Sources {
   playerstats?: unknown;
   ini?: string;
   metadata?: unknown;
+  restartMs?: number;
+  gameVersion?: string;
+}
+
+export const readyMarkerSchema = z.object({
+  status: z.literal('ready'),
+  timestamp: z.int().min(1_000_000_000_000).refine(ms => ms <= Date.now())
+});
+
+export function startupVersion(log: string) {
+  // Match the game's startup message, ignoring versions in chat, mod and Workshop output.
+  return /^(?:\[[^\]\r\n]+\]\s*)?LOG\s*:\s*General[ \t]+f:0\b[^>\r\n]*>[ \t]*version=(\d{1,3}\.\d{1,3}\.\d{1,3})(?=[ \t,\r\n]|$)/m.exec(log)?.[1];
 }
 
 function envelope<T extends z.ZodType>(response: T) {

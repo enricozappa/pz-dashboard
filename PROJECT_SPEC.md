@@ -85,11 +85,14 @@ Read these known paths as needed during refreshes, preferably over the same cont
 | --- | --- |
 | `Server/servertest.ini` | `Mods` and `WorkshopItems` only; do not expose the raw file |
 | `gportal_zomboid_savemeta.json` | `active.stats.exploredCells`, `active.stats.build` and `active.stats.modified` |
-| `Lua/jsonapi-resp-init.json` | Candidate game-server startup timestamp |
+| `Lua/jsonapi-resp-init.json` | The JSON API mod's ready timestamp in epoch milliseconds, written during `OnServerStarted` |
+| `server-console.txt` | The game's startup version line in the first 64 KiB |
 
 **World source date** shows G-Portal's `active.stats.modified` timestamp alongside the reported explored-cell count. The API preserves the original timestamp. The dashboard displays the date and time to whole seconds and includes a timezone only when the source supplies one. **Last successful sync** records when the backend last refreshed at least one dashboard section. The source date can stay the same across many syncs. The in-game clock has no verified source in this MVP.
 
-Build `B42`, world format version and exact game version are different. Never substitute one for another or equate explored cells with chunks or exploration percentage. Exact running version and startup time remain optional until verified. Do not download the SQLite player databases or repeatedly download large logs.
+During the scheduled FTP sync, read the ready marker on the same connection used for the mod batch. Cache the version from the console header for that startup. Read the header as the final transfer when a validated marker has no cached version. Retry a missing version on the next eligible sync. A changed marker invalidates the previous boot's version and uptime.
+
+Last server restart means the time the game became ready. Calculate uptime in whole seconds from that marker to the successful status response's timestamp. Preserve a stale observation at its original retrieval time if either source is unavailable. Build, save format, and Steam build ID have distinct meanings. Keep player databases and full console logs out of the dashboard.
 
 ## 6. Security and configuration
 
@@ -105,7 +108,7 @@ The PoC verified queue publication, response cleanup and empty-player responses 
 
 Use sanitized fixtures for routine development. Validate live changes through the running dashboard's scheduled observations. Hosting must support a persistent Node.js process and outbound FTP. Production deployment requires approval.
 
-Do not block implementation on exact version discovery, a server restart to verify uptime, or metadata freshness investigations. These can be addressed later without inventing values.
+On November 26, the game reported version `42.22.2` in both the console and debug logs. The mod's ready marker at `2026-11-26T05:10:44.839Z` was three milliseconds after the game logged that it was listening. World metadata update cadence remains unverified.
 
 ## 8. Quality and Codex instructions
 

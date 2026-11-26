@@ -2,6 +2,7 @@ import { expect, test } from 'vitest';
 import { mockSource } from './mock.ts';
 import sessions from '../../../docs/fixtures/admin-session/sessions.json' with { type: 'json' };
 import stats from '../../../docs/fixtures/admin-session/playerstats.json' with { type: 'json' };
+import status from '../../../docs/fixtures/admin-session/status.json' with { type: 'json' };
 import { createSnapshotStore } from './snapshot.ts';
 
 const account = sessions.response.players[0].username;
@@ -28,9 +29,6 @@ test('publishes gameplay for every connected character and excludes private fiel
       { name: 'Second Character', x: 50, y: 70, stats: { state: 'unavailable' } }]
   });
   expect(snapshot.world.value?.sourceDate).toBe('2023-11-14T18:30:00');
-  expect(snapshot.gameVersion).toBeNull();
-  expect(snapshot.lastRestartAt).toBeNull();
-  expect(snapshot.uptimeSeconds).toBeNull();
   expect(JSON.stringify(snapshot)).not.toMatch(/username|example-account|private-account|HiddenHandle|steamName|steamId|192\.0\.2|7656119|secret-token|serverName|Example Server/);
 });
 
@@ -126,6 +124,22 @@ test('publishes mod IDs without a leading slash or backslash', () => {
     mods: { state: 'fresh', value: ['jsonapi', 'DemoA', 'DemoB'] },
     workshopIds: { state: 'fresh', value: ['00100'] }
   });
+});
+
+test('freezes uptime without status or a marker and drops prior-boot values on restart', () => {
+  const state = store();
+  const mock = { status, restartMs: status.timestamp - 7_440_000, gameVersion: '42.22.2' };
+  state.update(mock, first);
+  expect(state.read()).toMatchObject({ gameVersion: { state: 'fresh', value: '42.22.2' },
+    lastRestartAt: { state: 'fresh', value: '2023-11-14T20:09:20.000Z' },
+    uptimeSeconds: { state: 'fresh', value: 7440 } });
+  state.update({ status: mock.status }, second);
+  expect(state.read()?.uptimeSeconds).toEqual({ state: 'stale', at: first, value: 7440 });
+  state.update({ restartMs: mock.restartMs }, second);
+  expect(state.read()?.uptimeSeconds).toEqual({ state: 'stale', at: first, value: 7440 });
+  state.update({ restartMs: Date.parse(first), status: mock.status }, second);
+  expect(state.read()).toMatchObject({ lastRestartAt: { state: 'fresh', value: first },
+    gameVersion: { state: 'unavailable' }, uptimeSeconds: { state: 'unavailable' } });
 });
 
 test('uses sessions for membership and preserves independently valid sections', () => {

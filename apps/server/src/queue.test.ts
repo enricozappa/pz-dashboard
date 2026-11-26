@@ -8,6 +8,7 @@ const responsePath = (id: string) => `Lua/jsonapi-resp-${id}.json`;
 type Request = { id: string; path: 'sessions' | 'status' | 'playerstats'; username?: string };
 
 function filesystem() {
+  const source = mockSource();
   const files = new Map([[queue, '[]'], ['Lua/jsonapi-resp-init.json', '{}']]);
   const batches: Request[][] = [];
   const remote = {
@@ -20,11 +21,11 @@ function filesystem() {
       expect(path).toBe(queue);
       const batch: Request[] = JSON.parse(payload);
       batches.push(batch);
-      for (const item of batch) files.set(responsePath(item.id), JSON.stringify(mockSource()[item.path]));
+      for (const item of batch) files.set(responsePath(item.id), JSON.stringify(source[item.path]));
     },
     async remove(path: string) { files.delete(path); }
   } satisfies QueueFiles;
-  return { files, batches, remote };
+  return { files, batches, remote, source };
 }
 
 afterEach(() => {
@@ -43,7 +44,7 @@ test.each(['[{"pending":true}]', '', '{}', undefined])('skips busy, ambiguous or
 
 test('publishes one fixed batch in dispatcher order and cleans only its three parsed responses', async () => {
   vi.useFakeTimers();
-  const { files, batches, remote } = filesystem();
+  const { files, batches, remote, source } = filesystem();
   const result: Sources = {};
   const refresh = createBatchReader()(remote, result);
   await vi.advanceTimersByTimeAsync(2000);
@@ -54,7 +55,7 @@ test('publishes one fixed batch in dispatcher order and cleans only its three pa
     [['id', 'path', 'username'], 'playerstats', 'all']
   ]);
   expect(new Set(batches[0].map(row => row.id)).size).toBe(3);
-  expect(result).toMatchObject({ sessions: mockSource().sessions, status: mockSource().status, playerstats: mockSource().playerstats });
+  expect(result).toMatchObject({ sessions: source.sessions, status: source.status, playerstats: source.playerstats });
   expect([...files.keys()]).toEqual([queue, 'Lua/jsonapi-resp-init.json']);
 });
 
