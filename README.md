@@ -1,6 +1,6 @@
 # Project Zomboid server dashboard
 
-A public, read-only dashboard for a Project Zomboid Build 42 server. It shows connected characters, coordinates, zombie kills and hours survived. Expand a character’s skills to see level and XP for skills with positive XP, highest XP first. Long tables scroll.
+A public, read-only dashboard for a Project Zomboid Build 42 server. It shows connected characters, coordinates, zombie kills and hours survived. Expand a character’s skills to see those with positive XP, highest level first. Within each level, skills with more XP appear first. Long tables scroll.
 
 The server panel shows the exact game version when available, when the server became ready, and its uptime at the last successful status observation. World metadata includes the reported build, explored cells and the source date. Mod IDs and Workshop IDs are listed separately.
 
