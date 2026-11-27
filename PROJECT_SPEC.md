@@ -8,12 +8,12 @@ Keep the code understandable, typed, secure within the hosting constraints, and 
 
 ## 2. MVP
 
-Build one responsive page showing:
+The responsive dashboard shows the following observations.
 
 - Server status and the exact game version, if verified.
 - Number and character names of all currently connected players on the cooperative PvE server.
 - Player coordinates (X/Y, and Z if available).
-- Zombie kills and hours survived for connected characters, with expandable skill levels and XP.
+- Zombie kills and hours survived for connected characters. The API keeps all validated skills with public names. Each character’s expandable table counts and shows skills with positive XP, sorted by descending XP. Long tables scroll, and a character with stats but no positive-XP skills shows “No skills with XP.”
 - Configured mods and Workshop IDs.
 - Reported explored cells, with the source date if known.
 - Last game-server restart and uptime, if verified.
@@ -37,7 +37,9 @@ scripts/poc/      Existing integration probes
 docs/            Existing PoC results and useful notes
 ```
 
-Use strict TypeScript, ESLint (including React Hooks rules), Vitest and tsx. Keep Helmet and express-rate-limit for the public backend. Use a supported Node.js LTS release and the root npm lockfile. No Prettier. No new infrastructure, frameworks, scheduling or caching libraries. Do not create empty directories or elaborate provider hierarchies just to follow a pattern. Small functions and ordinary modules are sufficient.
+Use Node.js 24.x and the root npm lockfile. Use strict TypeScript, ESLint (including React Hooks rules), Vitest and tsx. Keep Helmet and express-rate-limit for the public backend. No Prettier. No new infrastructure, frameworks, scheduling or caching libraries. Do not create empty directories or elaborate provider hierarchies just to follow a pattern. Small functions and ordinary modules are sufficient.
+
+Run `npm ci --include=dev`, `npm run build` and `npm start` from the repository root for a local preview with two synthetic characters. For hot reload, run `npm run dev:server` and `npm run dev:client` in separate terminals. The Vite development proxy forwards `/api` to port 3000.
 
 ## 4. How it works
 
@@ -54,13 +56,13 @@ flowchart LR
 - Start in mock mode by default, even when FTP credentials are present. In live mode (`--live`), the single backend process is the sole external producer of the mod's request file.
 - Start one fixed five-minute timer when the backend begins listening. On each tick, refresh only if a visible dashboard is connected and the previous cycle has finished. A started cycle finishes its response cleanup even if the last viewer leaves.
 - Each visible tab holds a same-origin server-sent events connection to `GET /api/v1/dashboard/watch`. Hidden or closed tabs release it. The backend tracks open connections in memory. Opening, reloading or reconnecting a tab preserves the timer's schedule.
-- The stream sends the time remaining on connection and at scheduled sync transitions. The dashboard counts down locally, shows when a sync is in progress, and reads the cached result on completion. The Node terminal displays a one-second countdown in place. Redirected logs report the remaining time once per minute.
+- The stream emits a `schedule` event with `remainingMs` and `syncing` on connection and at scheduled sync transitions. The dashboard counts down locally, shows when a sync is in progress, and reads the cached result on completion. The Node terminal displays a one-second countdown in place. Redirected logs report the remaining time once per minute.
 - Store the latest validated results in ordinary in-memory state. No cache library, per-field TTL or HTTP-triggered refresh is needed.
 - Preserve successful sections if another source fails. On failure or a tick skipped for lack of viewers, retain prior observations as stale with their original retrieval times. A returning viewer can read this cached snapshot while waiting for the next scheduled sync.
 - Log scheduled syncs, pauses for lack of viewers, elapsed time and section freshness in the Node terminal with UTC timestamps. In live mode, log FTP connection attempts, batch submissions and skipped or unresolved batches. Keep player data, credentials and raw upstream messages out of logs.
 - Express exposes `GET /api/v1/dashboard` (the snapshot) and `GET /api/v1/health` (local application health only). HTTP requests never initiate FTP operations. Return a usable partial snapshot with 200, or a sanitized 503 if none exists.
-- React fetches the cached snapshot with TanStack Query every 60 seconds while visible. After a live restart, the first viewer waits for a successful scheduled sync. Mock mode starts with the fixture snapshot available immediately.
-- During development use the Vite `/api` proxy. In production Express serves the React build and API on the same origin, over HTTPS at the public boundary.
+- React fetches the cached snapshot with TanStack Query every 60 seconds while visible. When the dashboard backend restarts in live mode, the first viewer waits for a successful scheduled sync. Mock mode starts with the fixture snapshot available immediately.
+- For live hosting, keep the workspaces and fixtures with the client build and run `npm start -- --live` from the root. Express serves the React build and API on the same origin. It uses port 3000 by default, with a `PORT` override. Serve HTTPS at the public boundary and configure the reverse proxy to stream the watch endpoint and forward disconnects.
 
 ## 5. Data integration
 
@@ -72,8 +74,8 @@ The mod uses a file-based request/response protocol, not HTTP. Do not implement 
 
 1. Connect with `basic-ftp`. Confirm `Lua/jsonapi-queue.json` contains `[]`. If it is busy, missing or ambiguous, skip the batch.
 2. Directly upload one small JSON batch with fresh unique IDs, `id` before `path`, containing `sessions`, `status` and `playerstats` with top-level `username: "all"` on the latter. Only these fixed read-only commands are permitted.
-3. Poll the expected response files with a finite deadline, using the installed mod's polling interval (configured to two seconds) as a guide. Validate each response independently. A successful empty `sessions` result replaces the previous player list.
-4. Join stats and sessions using verified internal identifiers, not display names alone. Drop unmatched data and never publish account identifiers. Do not assume the batch is an atomic game-state snapshot.
+3. Poll the three UUID-specific response paths at two-second intervals with a 30-second polling deadline. The live reader uses a five-second socket timeout and closes the connection after 45 seconds. Validate each response independently. A successful empty `sessions` result replaces the previous player list.
+4. Use `sessions` for membership and count. Attach stats only when the account username and nonblank character name match a unique stats row. Characters with missing or ambiguous matches stay on the roster. A failed stats read can retain previously matched stats as stale for the same character. The three handlers can observe different game states.
 5. Remove only response files belonging to this batch when safe, and close the connection in `finally`.
 
 Direct upload is deliberately accepted: G-Portal rejected rename-over-existing-file with FTP 550. The installed dispatcher can consume a partial write, but the tested fixed batch contains only read-only commands. Treat missing or invalid responses as failures. Do not immediately replay failed batches, overwrite pending requests or delete the shared queue. On later scheduled cycles, resume with fresh IDs once the previous batch is resolved and the queue is idle; otherwise skip and keep stale data. No dedicated transaction framework or atomic-write workaround is required.
@@ -84,7 +86,7 @@ Read these known paths as needed during refreshes, preferably over the same cont
 
 | File | Information |
 | --- | --- |
-| `Server/servertest.ini` | `Mods` and `WorkshopItems` only; do not expose the raw file |
+| `Server/servertest.ini` | Read `Mods` and `WorkshopItems` independently. Strip one leading slash or backslash from a mod ID. Keep numeric Workshop IDs as strings, including leading zeros. |
 | `gportal_zomboid_savemeta.json` | `active.stats.exploredCells`, `active.stats.build` and `active.stats.modified` |
 | `Lua/jsonapi-resp-init.json` | The JSON API mod's ready timestamp in epoch milliseconds, written during `OnServerStarted` |
 | `server-console.txt` | The game's startup version line in the first 64 KiB |
@@ -97,27 +99,30 @@ Last server restart means the time the game became ready. Calculate uptime in wh
 
 ## 6. Security and configuration
 
-G-Portal support confirmed FTP only; the maintainer accepts the transport risk for this project. Use the existing backend-only `.env` configuration (`FTPS_HOST`, `FTPS_PORT`, `FTPS_USER`, `FTPS_PASSWORD`, `FTPS_TLS_MODE`). Set `FTPS_TLS_MODE=none` explicitly for the current host. Preserve verified explicit FTPS support for other hosts; never silently downgrade or disable certificate verification.
+G-Portal support confirmed FTP only. The maintainer accepts the transport risk for this project. Use the existing backend-only root `.env` configuration (`FTPS_HOST`, `FTPS_PORT`, `FTPS_USER`, `FTPS_PASSWORD`, `FTPS_TLS_MODE`). Restart the backend after changing it. Set `FTPS_TLS_MODE=none` explicitly for the current host. For hosts that support explicit FTPS, `FTPS_TLS_MODE=explicit` enables certificate verification and protected data transfers. An unsuccessful TLS negotiation must never trigger a downgrade.
 
 Plain FTP exposes credentials and data to interception and modification on the backend-to-host link. Public HTTPS does not fix this limitation. Keep credentials out of Git, logs, browser bundles and public responses; use `.env.example` with placeholders. Use limited FTP privileges if available.
 
 The public API is read-only. Allow only fixed backend-controlled FTP paths and mod commands. Share gameplay fields for every connected character. Keep raw upstream payloads, server account usernames, Steam account names and IDs, IP addresses and private configuration out of the API and browser. Match stats privately and use only the mod's character-name field as a candidate public name. Use “Unknown character” when the name is missing or identifies an account. Validate external data at runtime with Zod. Keep timeouts, transfer sizes and polling bounded. Use Helmet, HTTP rate limiting and sanitized errors. Mock development must never accidentally contact G-Portal.
 
-## 7. Current progress and next steps
+## 7. Implementation and verification history
 
-The PoC verified queue publication, response cleanup and empty-player responses with `PauseEmpty` enabled. On November 25, 2026, two fresh snapshots from the live dashboard arrived 300.409 seconds apart. The rendered page matched the API for one connected character's name, X/Y coordinates, zombie kills, hours survived, and the level and XP of each of 42 skills. Configured mods, Workshop IDs and world metadata also matched. See the [live validation record](docs/poc-results.md#live-dashboard-validation-november-25-2026).
+| Date (2026) | Commits | Result |
+| --- | --- | --- |
+| Nov 23–25 | `c6dc510`, `ce9992d`, `2c3308d` | The specification, completed integration PoC and working dashboard landed. Two live snapshots 300.409 seconds apart matched the rendered page for one connected character, 42 skills, configured mods, Workshop IDs and world metadata. |
+| Nov 25 | `666f7fb`, `8c00a90`, `d6edf24` | Visible tabs began sharing a scheduled refresh through the watch endpoint. The page displays world timestamps to whole seconds and groups stale observations in one warning. |
+| Nov 26 | `12bd439`, `a176fff` | The backend normalized mod ID prefixes and added exact game version, last restart and observed uptime. For the observed boot, console and debug logs agreed on `42.22.2`, and the mod's ready marker followed the listening log entry by three milliseconds. |
+| Nov 26 | `42da054`, `d2ffcc5` | The client began filtering and sorting displayed skills by XP. Mock mode gained a second character, and the page and Node console gained a countdown to the next scheduled sync. |
 
-Use sanitized fixtures for routine development. Validate live changes through the running dashboard's scheduled observations. Hosting must support a persistent Node.js process and outbound FTP. Production deployment requires approval.
-
-On November 26, the game reported version `42.22.2` in both the console and debug logs. The mod's ready marker at `2026-11-26T05:10:44.839Z` was three milliseconds after the game logged that it was listening. World metadata update cadence remains unverified.
+The world metadata update cadence remains unknown. The reported explored-cell count belongs to the source date. Use sanitized fixtures for routine development and the running dashboard’s scheduled observations for approved live validation. See the [dated PoC and startup observations](docs/poc-results.md).
 
 ## 8. Quality and Codex instructions
 
-Keep tests focused: normalization and sanitization, zero vs unknown player count, player membership and stats matching, refresh failures and stale data, nonoverlapping refreshes, bounded queue behavior and public API reads that never trigger FTP. Use fixtures and fake timers rather than live credentials for routine tests. Run type checking, lint, tests and the build when applicable. Report actual results and known limitations.
+Run `npm run typecheck`, `npm run lint`, `npm test` and `npm run build` from the root. The test command runs the Node probe tests followed by the Vitest server and client suites. Use fixtures, local HTTP and fake timers for routine verification. Cover identity sanitization, confirmed empty rosters, stats matching, stale data, bounded queue operations, per-startup version caching, visible-tab scheduling and the public API. Report actual results and known limitations.
 
-This specification supersedes the previous project specification. Inspect the existing repository before changing it. Retain useful working code and PoC findings; do not delete or rewrite working files merely to start over. Update obsolete instructions in `AGENTS.md` to match this document.
+Keep the README concise and update the corresponding specification section whenever the README changes. Keep the dated PoC findings as the record of what was observed on the game host.
 
-Proceed autonomously through local implementation within this scope, in small reviewable steps. Do not ask for approval for routine implementation details, ordinary local tests or use of the approved stack. Ask before new dependencies outside the stack, architectural changes, destructive changes, remote writes beyond the approved read-only probe, game-server configuration changes or restarts, and production deployment. Report blockers, but do not let optional features prevent delivery of a working MVP. Never claim unverified work is complete.
+Proceed autonomously with local implementation, ordinary offline tests and use of the approved stack. Ask before adding dependencies outside that stack, making significant architecture or destructive changes, performing unapproved remote operations, changing or restarting the game server, or deploying to production. Reserve the standalone batch probe for an approved window in which it is the sole queue producer.
 
 ## 9. Later
 
