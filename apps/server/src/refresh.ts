@@ -3,13 +3,13 @@ import { logEvent } from './log.ts';
 import type { Sources } from './sources.ts';
 
 export function startRefresh(
+  intervalMs: number,
   load: () => Sources | Promise<Sources>,
   update: (data: Sources) => Dashboard | undefined,
   hasViewers: () => boolean,
   publishSchedule: (nextTick: number, syncing: boolean) => void
 ) {
-  const interval = 5 * 60_000;
-  let nextTick = Date.now() + interval;
+  let nextTick = Date.now() + intervalMs;
   let stopped = false;
   let running = false;
   let idle = false;
@@ -25,7 +25,7 @@ export function startRefresh(
     }
   }
   async function refresh() {
-    nextTick = Date.now() + interval;
+    nextTick = Date.now() + intervalMs;
     const visible = hasViewers();
     publishSchedule(nextTick, running || visible);
     if (running) {
@@ -63,7 +63,7 @@ export function startRefresh(
   }
   publishSchedule(nextTick, false);
   showCountdown();
-  const timer = setInterval(() => void refresh(), interval);
+  const timer = setInterval(() => void refresh(), intervalMs);
   const consoleTimer = setInterval(showCountdown, process.stdout.isTTY ? 1000 : 60_000);
   return () => {
     stopped = true;

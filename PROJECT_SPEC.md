@@ -46,7 +46,7 @@ Run `npm ci --include=dev`, `npm run build` and `npm start` from the repository 
 ```mermaid
 flowchart LR
     G[G-Portal / JSON API mod] <-->|FTP| S[Node refresh function]
-    T[5-minute timer] --> V{Visible dashboard connected?}
+    T[Backend timer, default 60 seconds] --> V{Visible dashboard connected?}
     V -->|Yes| S
     S --> C[Latest snapshot in memory]
     C --> E[Express GET endpoint]
@@ -54,14 +54,14 @@ flowchart LR
 ```
 
 - Start in mock mode by default, even when FTP credentials are present. In live mode (`--live`), the single backend process is the sole external producer of the mod's request file.
-- Start one fixed five-minute timer when the backend begins listening. On each tick, refresh only if a visible dashboard is connected and the previous cycle has finished. A started cycle finishes its response cleanup even if the last viewer leaves.
+- Start one timer when the backend begins listening, using `BACKEND_REFRESH_SECONDS` (default 60). On each tick, refresh only if a visible dashboard is connected and the previous cycle has finished. A started cycle finishes its response cleanup even if the last viewer leaves.
 - Each visible tab holds a same-origin server-sent events connection to `GET /api/v1/dashboard/watch`. Hidden or closed tabs release it. The backend tracks open connections in memory. Opening, reloading or reconnecting a tab preserves the timer's schedule.
 - The stream emits a `schedule` event with `remainingMs` and `syncing` on connection and at scheduled sync transitions. The dashboard counts down locally, shows when a sync is in progress, and reads the cached result on completion. The Node terminal displays a one-second countdown in place. Redirected logs report the remaining time once per minute.
 - Store the latest validated results in ordinary in-memory state. No cache library, per-field TTL or HTTP-triggered refresh is needed.
 - Preserve successful sections if another source fails. On failure or a tick skipped for lack of viewers, retain prior observations as stale with their original retrieval times. A returning viewer can read this cached snapshot while waiting for the next scheduled sync.
 - Log scheduled syncs, pauses for lack of viewers, elapsed time and section freshness in the Node terminal with UTC timestamps. In live mode, log FTP connection attempts, batch submissions and skipped or unresolved batches. Keep player data, credentials and raw upstream messages out of logs.
 - Express exposes `GET /api/v1/dashboard` (the snapshot) and `GET /api/v1/health` (local application health only). HTTP requests never initiate FTP operations. Return a usable partial snapshot with 200, or a sanitized 503 if none exists.
-- React fetches the cached snapshot with TanStack Query every 60 seconds while visible. When the dashboard backend restarts in live mode, the first viewer waits for a successful scheduled sync. Mock mode starts with the fixture snapshot available immediately.
+- React polls the cached snapshot while visible using `BROWSER_REFRESH_SECONDS` (default 30). Both the snapshot and the initial HTTP 503 response carry the interval in the `X-Dashboard-Refresh-Seconds` header. Keep this interval shorter than the backend interval so a tab that misses a sync-completion notification can pick up new data sooner. When the dashboard backend restarts in live mode, the first viewer waits for a successful scheduled sync. Mock mode starts with the fixture snapshot available immediately.
 - For live hosting, keep the workspaces and fixtures with the client build and run `npm start -- --live` from the root. Express serves the React build and API on the same origin. It uses port 3000 by default, with a `PORT` override. Serve HTTPS at the public boundary and configure the reverse proxy to stream the watch endpoint and forward disconnects.
 
 ## 5. Data integration
@@ -98,6 +98,8 @@ During the scheduled FTP sync, read the ready marker on the same connection used
 Last server restart means the time the game became ready. Calculate uptime in whole seconds from that marker to the successful status response's timestamp. Preserve a stale observation at its original retrieval time if either source is unavailable. Build, save format, and Steam build ID have distinct meanings. Keep player databases and full console logs out of the dashboard.
 
 ## 6. Security and configuration
+
+The backend reads both refresh intervals from the root `.env` at startup in mock and live mode. Use positive whole seconds. An omitted setting uses its default. Restart the backend to apply changes to either timer. The browser receives its interval at runtime and can use the same client build.
 
 G-Portal support confirmed FTP only. The maintainer accepts the transport risk for this project. Use the existing backend-only root `.env` configuration (`FTPS_HOST`, `FTPS_PORT`, `FTPS_USER`, `FTPS_PASSWORD`, `FTPS_TLS_MODE`). Restart the backend after changing it. Set `FTPS_TLS_MODE=none` explicitly for the current host. For hosts that support explicit FTPS, `FTPS_TLS_MODE=explicit` enables certificate verification and protected data transfers. An unsuccessful TLS negotiation must never trigger a downgrade.
 

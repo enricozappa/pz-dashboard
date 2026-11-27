@@ -1,6 +1,7 @@
+import { useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { QueryClient, QueryClientProvider, useQuery } from '@tanstack/react-query';
-import { dashboardSchema } from '@pz/shared';
+import { browserRefreshHeader, dashboardSchema, defaultBrowserRefreshSeconds, refreshSecondsSchema } from '@pz/shared';
 import { Overview } from './overview.tsx';
 import { SyncStatus } from './sync-status.tsx';
 import { SyncCountdown } from './countdown.tsx';
@@ -10,15 +11,18 @@ const client = new QueryClient();
 class SnapshotUnavailable extends Error {}
 
 function App() {
+  const [refreshSeconds, setRefreshSeconds] = useState(defaultBrowserRefreshSeconds);
   const query = useQuery({
     queryKey: ['dashboard'],
     queryFn: async ({ signal }) => {
       const response = await fetch('/api/v1/dashboard', { signal });
+      const interval = refreshSecondsSchema.safeParse(response.headers.get(browserRefreshHeader));
+      if (interval.success) setRefreshSeconds(interval.data);
       if (response.status === 503) throw new SnapshotUnavailable('Waiting for a server snapshot.');
       if (!response.ok) throw new Error('Dashboard unavailable.');
       return dashboardSchema.parse(await response.json());
     },
-    refetchInterval: 60_000,
+    refetchInterval: refreshSeconds * 1000,
     refetchIntervalInBackground: false,
     networkMode: 'always',
     retry: false
@@ -48,10 +52,10 @@ function App() {
         : <section className="panel message" role="status">
           {query.isPending ? <h2>Loading dashboard…</h2> : query.error instanceof SnapshotUnavailable ? <>
             <h2>Waiting for server data</h2>
-            <p>Keep this tab visible for the next five-minute sync. This page checks for data every minute.</p>
+            <p>Keep this tab visible for the next scheduled sync.</p>
           </> : <>
             <h2>Dashboard unavailable</h2>
-            <p>This page checks again every minute.</p>
+            <p>This page checks again in {refreshSeconds} {refreshSeconds === 1 ? 'second' : 'seconds'}.</p>
           </>}
         </section>}
     </main>

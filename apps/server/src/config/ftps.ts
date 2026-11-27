@@ -1,10 +1,9 @@
-import { loadEnvFile } from 'node:process';
 import type { AccessOptions } from 'basic-ftp';
+import { loadProjectEnv } from './env.ts';
 
-export function ftpsOptions(): AccessOptions {
-  loadEnvFile(new URL('../../../../.env', import.meta.url));
+export function ftpsOptions(env = loadProjectEnv()): AccessOptions {
   function required(name: string) {
-    const value = process.env[name];
+    const value = env[name];
     if (!value || /[\r\n\0]/.test(value)) throw new Error('Invalid FTPS configuration');
     return value;
   }

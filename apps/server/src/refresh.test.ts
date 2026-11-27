@@ -1,7 +1,18 @@
 import { expect, test, vi } from 'vitest';
 import { startRefresh } from './refresh.ts';
+import { refreshSettingsSchema } from './config/env.ts';
 import { createSnapshotStore } from './snapshot.ts';
 import type { Sources } from './sources.ts';
+
+test('defaults both timers and accepts independent overrides in whole seconds', () => {
+  expect(refreshSettingsSchema.parse({})).toEqual({ BROWSER_REFRESH_SECONDS: 30, BACKEND_REFRESH_SECONDS: 60 });
+  expect(refreshSettingsSchema.parse({ BROWSER_REFRESH_SECONDS: '45', BACKEND_REFRESH_SECONDS: '20' }))
+    .toEqual({ BROWSER_REFRESH_SECONDS: 45, BACKEND_REFRESH_SECONDS: 20 });
+  for (const invalid of ['', '0', '-1', '2.5', 'soon', '2147484']) {
+    expect(refreshSettingsSchema.safeParse({ BROWSER_REFRESH_SECONDS: invalid }).success).toBe(false);
+    expect(refreshSettingsSchema.safeParse({ BACKEND_REFRESH_SECONDS: invalid }).success).toBe(false);
+  }
+});
 
 test('waits for the timer, skips overlapping refreshes and recovers on a later tick', async () => {
   vi.useFakeTimers();
@@ -12,20 +23,21 @@ test('waits for the timer, skips overlapping refreshes and recovers on a later t
   const info = vi.spyOn(console, 'info').mockImplementation(() => {});
   const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
   const schedule = vi.fn();
-  const initialTick = Date.now() + 300_000;
-  const stop = startRefresh(load, update, () => true, schedule);
+  const intervalMs = 17_000;
+  const initialTick = Date.now() + intervalMs;
+  const stop = startRefresh(intervalMs, load, update, () => true, schedule);
   try {
     expect(load).not.toHaveBeenCalled();
     expect(schedule).toHaveBeenLastCalledWith(initialTick, false);
-    await vi.advanceTimersByTimeAsync(300_000);
+    await vi.advanceTimersByTimeAsync(intervalMs);
     expect(load).toHaveBeenCalledTimes(1);
-    expect(schedule).toHaveBeenLastCalledWith(initialTick + 300_000, true);
-    await vi.advanceTimersByTimeAsync(300_000);
+    expect(schedule).toHaveBeenLastCalledWith(initialTick + intervalMs, true);
+    await vi.advanceTimersByTimeAsync(intervalMs);
     expect(load).toHaveBeenCalledTimes(1);
     finish({ ini: 'Mods=Demo' });
-    await vi.advanceTimersByTimeAsync(600_000);
+    await vi.advanceTimersByTimeAsync(2 * intervalMs);
     expect(load).toHaveBeenCalledTimes(3);
-    expect(schedule).toHaveBeenLastCalledWith(initialTick + 1_200_000, false);
+    expect(schedule).toHaveBeenLastCalledWith(initialTick + 4 * intervalMs, false);
     expect(update.mock.calls).toEqual([[{ ini: 'Mods=Demo' }], [{}], [{}]]);
     const lines = info.mock.calls.map(([line]) => line);
     expect(lines.filter(line => line.includes('sync started (scheduled)'))).toHaveLength(3);

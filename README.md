@@ -18,11 +18,20 @@ The default preview uses two synthetic characters and needs no credentials. For 
 
 ## Live refresh
 
-- **Every five minutes**, the backend starts at most one FTP sync if a dashboard tab is visible. All viewers share that sync.
+- **Backend sync** runs every 60 seconds by default while at least one dashboard tab is visible. All viewers share that sync, and a running sync finishes before another can start.
 - **Next scheduled sync** counts down on the dashboard and in the Node terminal, including while the first snapshot is pending. Visible tabs read the updated cache when the sync finishes.
-- **Every minute**, visible tabs read the cached snapshot. Opening or reloading a tab also reads the cache and keeps the FTP schedule unchanged.
+- **Browser refresh** reads the cached snapshot every 30 seconds by default while the tab is visible. Opening or reloading a tab also reads the cache and keeps the FTP schedule unchanged.
 - **When all tabs are hidden or closed**, the backend skips the next scheduled sync and marks cached observations stale. A returning viewer can see the last snapshot while waiting for the next sync.
 - **After the dashboard backend restarts in live mode**, the cache is empty. Keep a tab visible for the next scheduled sync to see the first snapshot.
+
+Set the intervals in whole seconds in the root `.env`. Restart the backend to apply either change. The same client build picks up the browser setting from its next snapshot response.
+
+```dotenv
+BROWSER_REFRESH_SECONDS=30
+BACKEND_REFRESH_SECONDS=60
+```
+
+We recommend keeping the browser interval shorter than the backend interval. If a tab misses a sync-completion notification, its next poll picks up the updated snapshot sooner. These polls read the backend cache and add no FTP traffic.
 
 One warning groups stale observations by time. A retained roster is labeled “Last observed connected players.” A fresh, empty roster shows zero connected players.
 

@@ -6,7 +6,7 @@ Whenever you update `README.md`, update the corresponding section of `PROJECT_SP
 
 Keep one npm workspace repository with a React/Vite/Tailwind/TanStack Query client, an Express backend and shared public Zod contracts. Use strict TypeScript, ESLint, Vitest, tsx and the root lockfile.
 
-One backend process owns the fixed five-minute schedule, the shared mod queue, credentials and the latest snapshot in memory. A visible tab's watch connection enables the next scheduled refresh. HTTP reads serve cached observations. Follow sections 4–6 of the spec for transport, queue ownership, validation and privacy.
+One backend process owns the refresh schedule, the shared mod queue, credentials and the latest snapshot in memory. A visible tab's watch connection enables the next scheduled refresh. Configure backend syncs and browser cache reads with `BACKEND_REFRESH_SECONDS` and `BROWSER_REFRESH_SECONDS` in the root `.env`. HTTP reads serve cached observations. Follow sections 4–6 of the spec for transport, queue ownership, validation and privacy.
 
 Publish the gameplay fields of every connected character. Apply the positive-XP skill filter in the client. Keep account usernames, Steam names and IDs, IP addresses and private configuration out of public records. Use “Unknown character” when the character name is missing or would reveal an identifier. Preserve partial results and distinguish stale, unavailable and confirmed empty observations.
 

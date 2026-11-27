@@ -2,9 +2,9 @@ import express, { type ErrorRequestHandler, type Response } from 'express';
 import helmet from 'helmet';
 import { rateLimit } from 'express-rate-limit';
 import { fileURLToPath } from 'node:url';
-import type { Dashboard } from '@pz/shared';
+import { browserRefreshHeader, type Dashboard } from '@pz/shared';
 
-export function createApp(read: () => Dashboard | undefined) {
+export function createApp(read: () => Dashboard | undefined, browserRefreshSeconds: number) {
   const app = express();
   const viewers = new Set<Response>();
   let nextTick = 0;
@@ -40,6 +40,7 @@ export function createApp(read: () => Dashboard | undefined) {
     });
   });
   app.get('/api/v1/dashboard', (_req, res) => {
+    res.set(browserRefreshHeader, String(browserRefreshSeconds));
     const snapshot = read();
     if (snapshot) res.json(snapshot);
     else res.status(503).json({ error: 'Dashboard observations are unavailable.' });
