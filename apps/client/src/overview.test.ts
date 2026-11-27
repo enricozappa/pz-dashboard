@@ -42,23 +42,29 @@ test('shows version, localized restart time and observed uptime in the existing 
 });
 
 test.each([
-  [1556.4, 1556],
-  [112543.9, 112543],
-  [0.9, 0]
-])('displays %s hours survived as a localized count of completed hours', (hoursSurvived, completed) => {
+  [0.9, '0'],
+  [1556.4, '1556'],
+  [99999.9, '99999'],
+  [100000, '100,000'],
+  [112543.9, '112,543'],
+  [1000000, '1,000,000']
+])('displays %s as %s for hours survived and skill XP', (value, expected) => {
   const roster: Roster = { count: 1, characters: [{
     name: 'Alex', x: 10, y: 20, z: null,
-    stats: { state: 'fresh', at, value: { zombieKills: 0, hoursSurvived, skills: [] } }
+    stats: { state: 'fresh', at, value: {
+      zombieKills: 0, hoursSurvived: value, skills: [{ name: 'Fishing', level: 1, xp: value }]
+    } }
   }] };
   const html = render({ ...empty, players: { state: 'fresh', at, value: roster } });
-  expect(html).toContain(`<dt>Hours survived</dt><dd>${completed.toLocaleString()}</dd>`);
+  expect(html).toContain(`<dt>Hours survived</dt><dd>${expected}</dd>`);
+  expect(html).toContain(`<th scope="row">Fishing</th><td>1</td><td>${expected}</td>`);
 });
 
 test('shows positive-XP skills by descending level and breaks level ties by descending XP', () => {
   const untrained = { name: 'Cooking', level: 1, xp: 0 };
-  const learning = { name: 'Fishing', level: 0, xp: 48.25 };
-  const practiced = { name: 'Sprinting', level: 2, xp: 15.5 };
-  const tied = { name: 'Aiming', level: 2, xp: 20.5 };
+  const learning = { name: 'Fishing', level: 0, xp: 112543.9 };
+  const practiced = { name: 'Sprinting', level: 2, xp: 0.25 };
+  const tied = { name: 'Aiming', level: 2, xp: 0.75 };
   const characters: Roster['characters'] = [[untrained, learning, practiced, tied], [untrained]].map((skills, index) => ({
     name: ['Alex', 'Sam'][index], x: 10, y: 20, z: null,
     stats: { state: 'fresh', at, value: { zombieKills: 0, hoursSurvived: 1, skills } }

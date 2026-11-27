@@ -13,6 +13,11 @@ function formatUptime(seconds: number) {
     .filter(Boolean).join(' ');
 }
 
+function formatWholeStat(value: number) {
+  const whole = Math.floor(value);
+  return whole >= 100_000 ? whole.toLocaleString('en-US') : String(whole);
+}
+
 function Character({ character }: { character: Roster['characters'][number] }) {
   const stats = character.stats.value;
   const skills = stats?.skills
@@ -29,7 +34,7 @@ function Character({ character }: { character: Roster['characters'][number] }) {
     </div>
     <dl className="vitals">
       <div><dt>Zombie kills</dt><dd>{stats?.zombieKills.toLocaleString() ?? 'Unavailable'}</dd></div>
-      <div><dt>Hours survived</dt><dd>{stats ? Math.floor(stats.hoursSurvived).toLocaleString() : 'Unavailable'}</dd></div>
+      <div><dt>Hours survived</dt><dd>{stats ? formatWholeStat(stats.hoursSurvived) : 'Unavailable'}</dd></div>
     </dl>
     {skills ? <details>
       <summary>Relevant skills <span>({skills.length})</span></summary>
@@ -37,7 +42,7 @@ function Character({ character }: { character: Roster['characters'][number] }) {
         <table>
           <thead><tr><th scope="col">Skill</th><th scope="col" aria-sort="descending">Level</th><th scope="col">XP</th></tr></thead>
           <tbody>{skills.map(skill => <tr key={skill.name}>
-            <th scope="row">{skill.name}</th><td>{skill.level}</td><td>{skill.xp.toLocaleString()}</td>
+            <th scope="row">{skill.name}</th><td>{skill.level}</td><td>{formatWholeStat(skill.xp)}</td>
           </tr>)}</tbody>
         </table>
       </div> : <p>No skills with XP.</p>}
