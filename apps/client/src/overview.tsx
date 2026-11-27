@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import type { Dashboard, Observation, Roster } from '@pz/shared';
+import { skillDisplayName } from './skill-names.ts';
 
 function isStale(section: Observation<unknown>, disconnected: boolean) {
   return section.state === 'stale' || (disconnected && section.state === 'fresh');
@@ -49,7 +50,7 @@ function Character({ character }: { character: Roster['characters'][number] }) {
         <table>
           <thead><tr><th scope="col">Skill</th><th scope="col" aria-sort="descending">Level</th><th scope="col">XP</th></tr></thead>
           <tbody>{skills.map(skill => <tr key={skill.name}>
-            <th scope="row">{skill.name}</th><td>{skill.level}</td><td>{formatWholeStat(skill.xp)}</td>
+            <th scope="row">{skillDisplayName(skill.name)}</th><td>{skill.level}</td><td>{formatWholeStat(skill.xp)}</td>
           </tr>)}</tbody>
         </table>
       </div> : <p>No skills with XP.</p>}

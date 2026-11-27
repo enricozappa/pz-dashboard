@@ -20,6 +20,8 @@ The responsive dashboard shows the following observations.
 - Last game-server restart and uptime, if verified.
 - Last successful synchronization and clear loading, empty, stale and unavailable states.
 
+The client maps skill IDs to their Build 42 English names when rendering a row. For example, `PlantScavenging` displays as **Foraging** and `Sprinting` as **Running**. The public snapshot retains the original skill IDs, and the client displays the supplied name for an unknown or modded skill. See the [game’s skill-book definitions](https://github.com/Project-Zomboid-Community-Modding/ProjectZomboid-Vanilla-Lua/blob/main/server/XpSystem/XPSystem_SkillBook.lua) and [English game strings](https://raw.githubusercontent.com/escapepz/pz_translation_json_schema/main/media/lua/shared/Translate/EN/IG_UI.json).
+
 Missing or unverified information must not block the rest of the dashboard. Show it as unavailable. Zero connected players is a valid result, not an error. Never show disconnected players as currently online; if a refresh fails, label the retained list as last observed connected players.
 
 Show a single warning with the last successful sync time when the dashboard displays cached observations after a failed or skipped refresh. If only some data is stale, or some observations predate that sync, group the affected data by its actual retrieval time in the same warning.

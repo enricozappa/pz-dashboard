@@ -78,18 +78,20 @@ test.each([
 
 test('shows positive-XP skills by descending level and breaks level ties by descending XP', () => {
   const untrained = { name: 'Cooking', level: 1, xp: 0 };
-  const learning = { name: 'Fishing', level: 0, xp: 112543.9 };
+  const learning = { name: 'PlantScavenging', level: 0, xp: 112543.9 };
   const practiced = { name: 'Sprinting', level: 2, xp: 0.25 };
   const tied = { name: 'Aiming', level: 2, xp: 0.75 };
-  const characters: Roster['characters'] = [[untrained, learning, practiced, tied], [untrained]].map((skills, index) => ({
+  const modded = { name: 'CampCraft', level: 1, xp: 8 };
+  const characters: Roster['characters'] = [[untrained, learning, practiced, tied, modded], [untrained]].map((skills, index) => ({
     name: ['Alex', 'Sam'][index], x: 10, y: 20, z: null,
     stats: { state: 'fresh', at, value: { zombieKills: 0, hoursSurvived: 1, skills } }
   }));
   const html = render({ ...empty, players: { state: 'fresh', at, value: { count: 2, characters } } });
-  expect(html).toContain('<summary>Relevant skills <span>(3)</span></summary>');
+  expect(html).toContain('<summary>Relevant skills <span>(4)</span></summary>');
   expect(html).toContain('<th scope="col" aria-sort="descending">Level</th>');
   expect(Array.from(html.matchAll(/<th scope="row">([^<]+)<\/th>/g), match => match[1]))
-    .toEqual(['Aiming', 'Sprinting', 'Fishing']);
+    .toEqual(['Aiming', 'Running', 'CampCraft', 'Foraging']);
+  expect(learning.name).toBe('PlantScavenging');
   expect(html).not.toContain('Cooking');
   expect(html).toContain('<summary>Relevant skills <span>(0)</span></summary><p>No skills with XP.</p>');
 });
