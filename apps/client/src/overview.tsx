@@ -32,8 +32,8 @@ function Character({ character }: { character: Roster['characters'][number] }) {
       <div><dt>Hours survived</dt><dd>{stats?.hoursSurvived.toLocaleString() ?? 'Unavailable'}</dd></div>
     </dl>
     {skills ? <details>
-      <summary>Skills <span>({skills.length})</span></summary>
-      {skills.length ? <div className="skill-list" role="region" aria-label={`Skills for ${character.name}`} tabIndex={0}>
+      <summary>Relevant skills <span>({skills.length})</span></summary>
+      {skills.length ? <div className="skill-list" role="region" aria-label={`Relevant skills for ${character.name}`} tabIndex={0}>
         <table>
           <thead><tr><th scope="col">Skill</th><th scope="col" aria-sort="descending">Level</th><th scope="col">XP</th></tr></thead>
           <tbody>{skills.map(skill => <tr key={skill.name}>

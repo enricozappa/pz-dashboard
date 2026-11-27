@@ -51,12 +51,12 @@ test('shows positive-XP skills by descending level and breaks level ties by desc
     stats: { state: 'fresh', at, value: { zombieKills: 0, hoursSurvived: 1, skills } }
   }));
   const html = render({ ...empty, players: { state: 'fresh', at, value: { count: 2, characters } } });
-  expect(html).toContain('<summary>Skills <span>(3)</span></summary>');
+  expect(html).toContain('<summary>Relevant skills <span>(3)</span></summary>');
   expect(html).toContain('<th scope="col" aria-sort="descending">Level</th>');
   expect(Array.from(html.matchAll(/<th scope="row">([^<]+)<\/th>/g), match => match[1]))
     .toEqual(['Aiming', 'Sprinting', 'Fishing']);
   expect(html).not.toContain('Cooking');
-  expect(html).toContain('<summary>Skills <span>(0)</span></summary><p>No skills with XP.</p>');
+  expect(html).toContain('<summary>Relevant skills <span>(0)</span></summary><p>No skills with XP.</p>');
 });
 
 test('distinguishes confirmed empty sessions from unavailable sessions', () => {
