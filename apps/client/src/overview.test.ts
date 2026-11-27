@@ -48,14 +48,15 @@ test.each([
   [100000, '100,000'],
   [112543.9, '112,543'],
   [1000000, '1,000,000']
-])('displays %s as %s for hours survived and skill XP', (value, expected) => {
+])('formats zombie kills, hours survived and skill XP with the same grouping cutoff (%s)', (value, expected) => {
   const roster: Roster = { count: 1, characters: [{
     name: 'Alex', x: 10, y: 20, z: null,
     stats: { state: 'fresh', at, value: {
-      zombieKills: 0, hoursSurvived: value, skills: [{ name: 'Fishing', level: 1, xp: value }]
+      zombieKills: Math.floor(value), hoursSurvived: value, skills: [{ name: 'Fishing', level: 1, xp: value }]
     } }
   }] };
   const html = render({ ...empty, players: { state: 'fresh', at, value: roster } });
+  expect(html).toContain(`<dt>Zombie kills</dt><dd>${expected}</dd>`);
   expect(html).toContain(`<dt>Hours survived</dt><dd>${expected}</dd>`);
   expect(html).toContain(`<th scope="row">Fishing</th><td>1</td><td>${expected}</td>`);
 });
