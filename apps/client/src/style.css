@@ -45,7 +45,7 @@ h2 { font-size: 1.42rem; font-weight: 720; letter-spacing: -.04em; line-height: 
 h3 { font-size: 1.05rem; font-weight: 660; letter-spacing: -.015em; }
 .character { border-top: 1px solid var(--line); padding-top: 1.15rem; }
 .character + .character { margin-top: 1.25rem; }
-.initial { width: 2.7rem; height: 2.7rem; display: grid; place-items: center; flex: none; color: #4c5e37; background: #e8eddc; border: 1px solid #cfdbb9; border-radius: .25rem; font: 600 1.3rem var(--mono); }
+.survivor-avatar { width: 3.5rem; height: 3.5rem; flex: none; object-fit: contain; object-position: bottom; background: #e8eddc; border: 1px solid #cfdbb9; border-radius: .25rem; }
 .coordinates, .vitals dd, .rows dd, .tags li, table { font-family: var(--mono); font-variant-numeric: tabular-nums; }
 .coordinates { color: var(--muted); font-size: .9rem; }
 .coordinates span { color: #879078; padding-inline: .25rem; }

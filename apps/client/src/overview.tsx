@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import type { Dashboard, Observation, Roster } from '@pz/shared';
+import survivorAvatar from '../survivor-avatar.png';
 import { skillDisplayName } from './skill-names.ts';
 
 function isStale(section: Observation<unknown>, disconnected: boolean) {
@@ -33,7 +34,7 @@ function Character({ character }: { character: Roster['characters'][number] }) {
     .sort((a, b) => b.level - a.level || b.xp - a.xp);
   return <article className="character">
     <div className="character-head">
-      <span className="initial" aria-hidden="true">{character.name.charAt(0)}</span>
+      <img className="survivor-avatar" src={survivorAvatar} alt=""/>
       <div><h3>{character.name}</h3>
         <p className="coordinates">X {character.x} <span>/</span> Y {character.y}
           {character.z !== null && <> <span>/</span> Z {character.z}</>}
