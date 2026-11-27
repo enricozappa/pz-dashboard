@@ -41,6 +41,19 @@ test('shows version, localized restart time and observed uptime in the existing 
   expect(render({ ...empty, uptimeSeconds: { state: 'fresh', at, value: 0 } })).toContain('<dd>0s</dd>');
 });
 
+test.each([
+  [1556.4, 1556],
+  [112543.9, 112543],
+  [0.9, 0]
+])('displays %s hours survived as a localized count of completed hours', (hoursSurvived, completed) => {
+  const roster: Roster = { count: 1, characters: [{
+    name: 'Alex', x: 10, y: 20, z: null,
+    stats: { state: 'fresh', at, value: { zombieKills: 0, hoursSurvived, skills: [] } }
+  }] };
+  const html = render({ ...empty, players: { state: 'fresh', at, value: roster } });
+  expect(html).toContain(`<dt>Hours survived</dt><dd>${completed.toLocaleString()}</dd>`);
+});
+
 test('shows positive-XP skills by descending level and breaks level ties by descending XP', () => {
   const untrained = { name: 'Cooking', level: 1, xp: 0 };
   const learning = { name: 'Fishing', level: 0, xp: 48.25 };

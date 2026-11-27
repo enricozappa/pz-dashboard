@@ -29,7 +29,7 @@ function Character({ character }: { character: Roster['characters'][number] }) {
     </div>
     <dl className="vitals">
       <div><dt>Zombie kills</dt><dd>{stats?.zombieKills.toLocaleString() ?? 'Unavailable'}</dd></div>
-      <div><dt>Hours survived</dt><dd>{stats?.hoursSurvived.toLocaleString() ?? 'Unavailable'}</dd></div>
+      <div><dt>Hours survived</dt><dd>{stats ? Math.floor(stats.hoursSurvived).toLocaleString() : 'Unavailable'}</dd></div>
     </dl>
     {skills ? <details>
       <summary>Relevant skills <span>({skills.length})</span></summary>

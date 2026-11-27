@@ -13,7 +13,8 @@ The responsive dashboard shows the following observations.
 - Server status and the exact game version, if verified.
 - Number and character names of all currently connected players on the cooperative PvE server.
 - Player coordinates (X/Y, and Z if available).
-- Zombie kills and hours survived for connected characters. The API keeps all validated skills with public names. Each character’s expandable table counts and shows skills with positive XP, sorted by descending level and then descending XP. Long tables scroll, and a character with stats but no positive-XP skills shows “No skills with XP.”
+- Zombie kills and hours survived for connected characters. The dashboard shows completed hours with the browser’s digit grouping. The API preserves fractional hours.
+- Character skills. The API keeps all validated skills with public names. Each character’s expandable table counts and shows skills with positive XP, sorted by descending level and then descending XP. Long tables scroll, and a character with stats but no positive-XP skills shows “No skills with XP.”
 - Configured mods and Workshop IDs.
 - Reported explored cells, with the source date if known.
 - Last game-server restart and uptime, if verified.
