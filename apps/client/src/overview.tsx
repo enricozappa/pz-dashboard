@@ -24,7 +24,9 @@ function formatSurvivalTime(totalHours: number) {
   const wholeHours = Math.floor(totalHours);
   const days = Math.floor(wholeHours / 24);
   const hours = wholeHours % 24;
-  return `${formatWholeStat(days)} ${days === 1 ? 'day' : 'days'} and ${hours} ${hours === 1 ? 'hour' : 'hours'}`;
+  const dayLabel = `${formatWholeStat(days)} ${days === 1 ? 'day' : 'days'}`;
+  if (hours === 0) return dayLabel;
+  return `${dayLabel} and ${hours} ${hours === 1 ? 'hour' : 'hours'}`;
 }
 
 function Character({ character }: { character: Roster['characters'][number] }) {

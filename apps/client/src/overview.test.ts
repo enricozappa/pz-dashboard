@@ -61,12 +61,14 @@ test.each([
 });
 
 test.each([
-  [0.9, '0 days and 0 hours'],
+  [0.9, '0 days'],
   [23.9, '0 days and 23 hours'],
-  [24, '1 day and 0 hours'],
+  [24, '1 day'],
   [25.9, '1 day and 1 hour'],
+  [96.9, '4 days'],
+  [97, '4 days and 1 hour'],
   [1567, '65 days and 7 hours'],
-  [2_400_000, '100,000 days and 0 hours']
+  [2_400_000, '100,000 days']
 ])('displays %s survival hours as %s', (hoursSurvived, expected) => {
   const roster: Roster = { count: 1, characters: [{
     name: 'Alex', x: 10, y: 20, z: null,
