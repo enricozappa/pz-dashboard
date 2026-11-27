@@ -48,7 +48,7 @@ test.each([
   [100000, '100,000'],
   [112543.9, '112,543'],
   [1000000, '1,000,000']
-])('formats zombie kills, hours survived and skill XP with the same grouping cutoff (%s)', (value, expected) => {
+])('formats zombie kills and skill XP with the same grouping cutoff (%s)', (value, expected) => {
   const roster: Roster = { count: 1, characters: [{
     name: 'Alex', x: 10, y: 20, z: null,
     stats: { state: 'fresh', at, value: {
@@ -57,8 +57,23 @@ test.each([
   }] };
   const html = render({ ...empty, players: { state: 'fresh', at, value: roster } });
   expect(html).toContain(`<dt>Zombie kills</dt><dd>${expected}</dd>`);
-  expect(html).toContain(`<dt>Hours survived</dt><dd>${expected}</dd>`);
   expect(html).toContain(`<th scope="row">Fishing</th><td>1</td><td>${expected}</td>`);
+});
+
+test.each([
+  [0.9, '0 days and 0 hours'],
+  [23.9, '0 days and 23 hours'],
+  [24, '1 day and 0 hours'],
+  [25.9, '1 day and 1 hour'],
+  [1567, '65 days and 7 hours'],
+  [2_400_000, '100,000 days and 0 hours']
+])('displays %s survival hours as %s', (hoursSurvived, expected) => {
+  const roster: Roster = { count: 1, characters: [{
+    name: 'Alex', x: 10, y: 20, z: null,
+    stats: { state: 'fresh', at, value: { zombieKills: 0, hoursSurvived, skills: [] } }
+  }] };
+  const html = render({ ...empty, players: { state: 'fresh', at, value: roster } });
+  expect(html).toContain(`<dt>Days survived</dt><dd>${expected}</dd>`);
 });
 
 test('shows positive-XP skills by descending level and breaks level ties by descending XP', () => {
@@ -91,7 +106,9 @@ test('labels retained membership as last observed for both upstream and HTTP fai
   const lastRoster: Dashboard['players'] = { state: 'stale', at, value: { count: 1, characters: [
     { name: 'Unknown character', x: 10, y: 20, z: null, stats: unavailable }
   ] } };
-  expect(render({ ...empty, players: lastRoster })).toContain('<h3>Unknown character</h3>');
+  const html = render({ ...empty, players: lastRoster });
+  expect(html).toContain('<h3>Unknown character</h3>');
+  expect(html).toContain('<dt>Days survived</dt><dd>Unavailable</dd>');
   for (const html of [render({ ...empty, players: lastRoster }), render(empty, true)]) {
     expect(html).toContain('Last observed connected players');
     expect(html).toContain('Last observed player count');

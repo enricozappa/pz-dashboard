@@ -18,6 +18,13 @@ function formatWholeStat(value: number) {
   return whole >= 100_000 ? whole.toLocaleString('en-US') : String(whole);
 }
 
+function formatSurvivalTime(totalHours: number) {
+  const wholeHours = Math.floor(totalHours);
+  const days = Math.floor(wholeHours / 24);
+  const hours = wholeHours % 24;
+  return `${formatWholeStat(days)} ${days === 1 ? 'day' : 'days'} and ${hours} ${hours === 1 ? 'hour' : 'hours'}`;
+}
+
 function Character({ character }: { character: Roster['characters'][number] }) {
   const stats = character.stats.value;
   const skills = stats?.skills
@@ -34,7 +41,7 @@ function Character({ character }: { character: Roster['characters'][number] }) {
     </div>
     <dl className="vitals">
       <div><dt>Zombie kills</dt><dd>{stats ? formatWholeStat(stats.zombieKills) : 'Unavailable'}</dd></div>
-      <div><dt>Hours survived</dt><dd>{stats ? formatWholeStat(stats.hoursSurvived) : 'Unavailable'}</dd></div>
+      <div><dt>Days survived</dt><dd>{stats ? formatSurvivalTime(stats.hoursSurvived) : 'Unavailable'}</dd></div>
     </dl>
     {skills ? <details>
       <summary>Relevant skills <span>({skills.length})</span></summary>
