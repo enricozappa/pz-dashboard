@@ -1,0 +1,60 @@
+# Isometric player map feasibility
+
+**A ground map with square-level player markers is feasible on this server.** Its own Knox Country vector map aligns with the absolute X/Y coordinates already published by the dashboard. A browser can draw roads, water, railways and building footprints in an isometric view and update the markers with each cached roster. The map geometry can be prepared once per map revision.
+
+## Try the experiment
+
+Run `npm run build` and `npm start` on the experiment branch, then open **Player map** below the two dashboard columns. The mock preview places two synthetic characters near Oak St. Select a character to follow their observed square, use the zoom buttons for a closer look, or choose **Whole map**. The static asset is 876,854 bytes (about 265 kB with gzip) and loads on first opening the map. Character names and positions stay on the dashboard origin. The experiment uses the existing client, public snapshot and refresh schedule.
+
+## What the host supplied
+
+On November 28, 2026, a read-only FTP inspection found a single configured map entry, `Muldraugh, KY`. The installed mod's `sessions.lua` emits `math.floor(p:getX())` and `math.floor(p:getY())` and omits Z. The backend validates those integers and passes them through. The November 25 occupied-player observation had the same fields. [Integration findings](poc-results.md#occupied-admin-session-observation-november-25-2026)
+
+Two local copies from `media/maps/Muldraugh, KY/` provided independent geometry for the registration check. Only a local copy of each map file is needed to reproduce it.
+
+| File | Bytes | SHA-256 |
+| --- | ---: | --- |
+| `worldmap.xml` | 6,090,117 | `41f0ff9a52766746abcf76531fa5b1cb48cd09dc26073e3c17cd077f23c6c452` |
+| `streets.xml` | 307,928 | `af02b646f166cdbd3e47d37589701d845463b777668ac1088cb40f87e2140310` |
+
+The first file contains 1,152 XML cells with 9,584 building features, 3,369 highway features, 577 water features and 217 railway features. The second contains 1,098 street records with centerlines in absolute game coordinates. The host also lists a separate forest layer. The explored-cell count in the dashboard is a different observation and supplies no geometry.
+
+The converter keeps filled polygons from the four displayed layers and preserves interior rings. Thin line features, forest cover, interiors and changes made during play are outside this base layer. From the repository root, run the command below with a matching local map directory to repeat the registration check. Append `apps/client/knox-country.json` to regenerate the asset after reviewing the result.
+
+```sh
+node --import tsx scripts/poc/map-geometry.ts "/path/to/media/maps/Muldraugh, KY"
+```
+
+## Coordinate registration
+
+1. Convert each polygon vertex to game coordinates with `worldX = cellX * 300 + localX` and `worldY = cellY * 300 + localY`. This scale is specific to the observed world-map XML. Build 42's lot and save formats use a different cell size. [pzmap vector extractor](https://github.com/m-de-graaff/pzmap/blob/main/scripts/build-map-data.mjs) · [pzmap2dzi coordinate systems](https://github.com/cff29546/pzmap2dzi/blob/main/docs/designs/engine.md)
+2. The roster already contains absolute squares. Place a marker at `(x + 0.5, y + 0.5)` to represent the center of the reported square.
+3. Project both positions and geometry with the same transform. With arbitrary origin and zoom, `u = X - Y` and `v = (X + Y) / 2` produce a 2:1 diamond. Increasing X moves down-right and increasing Y moves down-left. Apply pan and zoom to both layers together. For example, the center of square (10961, 6684) projects to (4277, 8823). This projection uses the ground footprint even when the character's floor is unknown.
+
+For each street record, take the midpoint of its first segment, floor both components just as the mod does, then test the center of that square against the highway polygons in its XML cell (even–odd containment including holes). With 300 squares per XML cell, **1,080 of 1,098** centers fall inside mapped roads. Repeating the same test with 256 gives **10 of 1,098**. The 18 misses limit what this comparison establishes about individual road outlines.
+
+| Street record | Test square X | Test square Y | Center inside mapped road |
+| --- | ---: | ---: | --- |
+| Oak St | 10961 | 6684 | Yes |
+| Station St | 6531 | 5342 | Yes |
+| Cavalry Road | 1019 | 9094 | Yes |
+| KY-163 | 10910 | 12324 | Yes |
+| Old Sulphur St | 12298 | 1298 | Yes |
+
+In Chrome, the two mock squares (10961, 6684) and (10961, 6712) projected to (4277, 8823) and (4249, 8837). Both marker centers passed a point-in-fill test against the actual rendered road paths using their screen transforms. The preview also passed checks for selecting the second character, zooming, switching to the whole map, fitting a 390-pixel viewport, and rendering stale, confirmed-empty and unavailable rosters.
+
+## Which existing project fits?
+
+| Approach | Fit for this dashboard |
+| --- | --- |
+| Self-host the server's vector geometry | Best fit for the requested map. The pzmap project demonstrates this extraction from the game's XML. The same-origin dashboard can draw it with native browser graphics and overlay its existing roster. No new runtime service or tile-provider traffic is necessary. [pzmap](https://github.com/m-de-graaff/pzmap) |
+| Render the textured game world with pzmap2dzi | Feasible when actual sprites, roofs or floor layers matter. Render the same build and map set offline, host the resulting tile pyramid, and read that render's origin, square size and downsampling from its metadata. The vector transform alone does not register an arbitrary tile set. One published B42 map reports more than 18 GB of tiles. [pzmap2dzi](https://github.com/cff29546/pzmap2dzi) · [pzmap tile metadata reader](https://github.com/m-de-graaff/pzmap/blob/main/src/data/tilesource.ts) · [B42 map storage example](https://github.com/userbig/pzmap) |
+| Link to a community viewer | A coordinate link can open an existing viewer at one location. Embedding it would couple the dashboard to that host's framing policy, map revision and marker interface. A published viewer does not establish permission to hotlink its tiles. [pzmap share links](https://github.com/m-de-graaff/pzmap#features) |
+
+The Indie Stone's terms cover non-commercial fan uses, attribution and third-party material. Use their prominent game credit for game-derived assets. A renderer's code licence covers its code. Check separate permissions for any Workshop map or third-party tiles before distributing them. [The Indie Stone terms, §§2.1–2.3](https://projectzomboid.com/blog/support/terms-conditions/)
+
+## Accuracy in use
+
+Markers represent the most recent sessions observation. The refresh interval, player movement between observations, missing Z and changes to the world since the base map was made each limit what the map can show. The current roster contract already distinguishes fresh, retained and unavailable data. A fresh empty roster must clear all markers. When a snapshot read fails, retained positions should be labelled with the last observation time. Use only public character names.
+
+The control points validate the horizontal map registration against the host's street data. An end-to-end check would have a connected volunteer stand on a recognizable square and compare the next scheduled roster with that location. That on-site check remains open. Future map updates or Workshop overrides need their own geometry and control-point checks.

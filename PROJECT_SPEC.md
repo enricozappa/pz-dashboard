@@ -44,6 +44,8 @@ Use Node.js 24.x and the root npm lockfile. Use strict TypeScript, ESLint (inclu
 
 Run `npm ci --include=dev`, `npm run build` and `npm start` from the repository root for a local preview with two synthetic characters. For hot reload, run `npm run dev:server` and `npm run dev:client` in separate terminals. The Vite development proxy forwards `/api` to port 3000.
 
+On the map experiment branch, the mock characters occupy two synthetic squares near Oak St. Opening **Player map** loads the vector geometry and centers the view on an observed character. A character selector, zoom controls and whole-map view exercise the prototype.
+
 ## 4. How it works
 
 ```mermaid
@@ -131,5 +133,5 @@ Proceed autonomously with local implementation, ordinary offline tests and use o
 
 ## 9. Later
 
-- Interactive world map (verify imagery rights and coordinate mapping first).
+- The `experiment/isometric-player-map` branch prototypes an optional isometric player map using the server's static Knox Country vector geometry and the existing public roster. Its [feasibility report](docs/isometric-map.md) records the coordinate checks, asset terms and remaining in-game validation.
 - Historical statistics and persistence only if an actual need arises.

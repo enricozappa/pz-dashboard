@@ -21,7 +21,9 @@ const survivorStats = {
 };
 
 export function mockSource(): Sources {
-  const players = [...sessions.response.players, { ...survivor, x: 124, y: 213 }];
+  // Synthetic positions near Oak St let the preview exercise the actual base map.
+  const players = [...sessions.response.players.map(player => ({ ...player, x: 10961, y: 6684 })),
+    { ...survivor, x: 10961, y: 6712 }];
   return {
     sessions: { ...sessions, response: { playerCount: players.length, players } },
     status: { ...status, timestamp: Date.now(), response: { ...status.response, playerCount: players.length } },
