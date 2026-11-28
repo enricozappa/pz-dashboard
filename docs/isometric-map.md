@@ -4,7 +4,9 @@
 
 ## Try the experiment
 
-Run `npm run build` and `npm start` on the experiment branch, then open **Player map** below the two dashboard columns. The mock preview places two synthetic characters near Oak St. Select a character to follow their observed square, use the zoom buttons for a closer look, or choose **Whole map**. The static asset is 876,854 bytes (about 265 kB with gzip) and loads on first opening the map. Character names and positions stay on the dashboard origin. The experiment uses the existing client, public snapshot and refresh schedule.
+Run `npm run build` from the repository root on the experiment branch. Start one Node service with `npm start` for the mock preview or `npm start -- --live` for the configured game server. Both serve the same prebuilt map from the first startup.
+
+Open **Player map** below the two dashboard columns. The browser fetches the static geometry from the dashboard (876,854 bytes, about 265 kB with gzip) and plots the positions in the current roster. In live mode, markers update as scheduled observations reach the browser. The mock preview places two synthetic characters near Oak St. Select a character to follow their observed square, use the zoom buttons for a closer look, or choose **Whole map**.
 
 ## What the host supplied
 
@@ -19,10 +21,21 @@ Two local copies from `media/maps/Muldraugh, KY/` provided independent geometry 
 
 The first file contains 1,152 XML cells with 9,584 building features, 3,369 highway features, 577 water features and 217 railway features. The second contains 1,098 street records with centerlines in absolute game coordinates. The host also lists a separate forest layer. The explored-cell count in the dashboard is a different observation and supplies no geometry.
 
-The converter keeps filled polygons from the four displayed layers and preserves interior rings. Thin line features, forest cover, interiors and changes made during play are outside this base layer. From the repository root, run the command below with a matching local map directory to repeat the registration check. Append `apps/client/knox-country.json` to regenerate the asset after reviewing the result.
+## Update the base map
+
+The initial map was generated offline from the two files downloaded over read-only FTP. The result is committed as `apps/client/knox-country.json`. The converter keeps filled polygons from the four displayed layers and preserves interior rings. Thin line features, forest cover, interiors and changes made during play are outside this base layer.
+
+If an update changes the Knox Country map, copy the matching `worldmap.xml` and `streets.xml` into a local directory. From the repository root, check the new road alignment against the control points below. Running the converter with just the directory prints the registration results.
 
 ```sh
 node --import tsx scripts/poc/map-geometry.ts "/path/to/media/maps/Muldraugh, KY"
+```
+
+Once the alignment is verified, write the replacement asset and rebuild the dashboard. The converter reads one map directory per run. A Workshop map that adds or overrides cells needs its geometry and cell placement accounted for before using the resulting asset.
+
+```sh
+node --import tsx scripts/poc/map-geometry.ts "/path/to/media/maps/Muldraugh, KY" apps/client/knox-country.json
+npm run build
 ```
 
 ## Coordinate registration

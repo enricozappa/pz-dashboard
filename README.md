@@ -16,7 +16,7 @@ npm start
 
 The default preview uses two synthetic characters and needs no credentials. For development, run `npm run dev:server` and `npm run dev:client` in separate terminals, then open the URL printed by Vite. Its `/api` proxy expects the backend on port 3000.
 
-On the map experiment branch, expand **Player map** to see the two mock characters near Oak St on an isometric map of Knox Country. Select a character to center the map on their observed square. See the [map feasibility and coordinate checks](docs/isometric-map.md).
+On the map experiment branch, one Node service serves the dashboard, API and map. After building, use `npm start` for the mock preview or `npm start -- --live` for the configured game server. The build includes the Knox Country map prepared from a one-time, read-only FTP download. Expand **Player map** to load it and center on a character. Markers follow the dashboard snapshots. If the map geometry changes, regenerate the asset manually and rebuild. [Map update instructions](docs/isometric-map.md#update-the-base-map)
 
 ## Live refresh
 

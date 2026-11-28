@@ -44,7 +44,9 @@ Use Node.js 24.x and the root npm lockfile. Use strict TypeScript, ESLint (inclu
 
 Run `npm ci --include=dev`, `npm run build` and `npm start` from the repository root for a local preview with two synthetic characters. For hot reload, run `npm run dev:server` and `npm run dev:client` in separate terminals. The Vite development proxy forwards `/api` to port 3000.
 
-On the map experiment branch, the mock characters occupy two synthetic squares near Oak St. Opening **Player map** loads the vector geometry and centers the view on an observed character. A character selector, zoom controls and whole-map view exercise the prototype.
+On the map experiment branch, one Express process serves the built client, API and map in both mock (`npm start`) and live (`npm start -- --live`) mode. The initial read-only FTP download and offline conversion produced the committed `apps/client/knox-country.json`. Each build packages that asset, so it is available at the first startup. Opening **Player map** fetches the geometry from Express. The browser positions markers from the cached roster and updates them with each new snapshot. The mock characters occupy two synthetic squares near Oak St. The map supports character selection, zoom and a whole-map view.
+
+When a game update or map mod changes the mapped terrain, refresh the source geometry manually, verify its coordinate alignment and rebuild the client. [Map update instructions](docs/isometric-map.md#update-the-base-map)
 
 ## 4. How it works
 
