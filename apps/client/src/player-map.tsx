@@ -98,8 +98,6 @@ function MapView({ players, stale }: { players: Dashboard['players']; stale: boo
       : <>{stale ? 'Last observed positions' : 'Observed positions'} · <time dateTime={players.at}>{new Date(players.at).toLocaleString()}</time>
         {focused && <> · {focused.character.z === null ? 'Floor unknown' : 'Reported floor ' + focused.character.z}</>}</>}
     </p>
-    <p className="map-credit">Thanks to The Indie Stone for creating <a href="https://projectzomboid.com/">Project Zomboid</a>, which made this possible.
-      This is an unofficial fan production for non-commercial purposes made under the <a href="https://projectzomboid.com/blog/support/terms-conditions/">Indie Stone Terms</a>.</p>
   </div>;
 }
 

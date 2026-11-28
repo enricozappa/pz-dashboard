@@ -84,8 +84,8 @@ th:first-child { text-align: left; }
 .map-pin { fill: #a53621; stroke: white; stroke-width: 2; vector-effect: non-scaling-stroke; }
 .stale-pin { fill: #765927; }
 .map-focus { fill: none; stroke: #362b20; stroke-width: 1.5; vector-effect: non-scaling-stroke; }
-.map-caption, .map-credit { margin-top: .5rem; color: var(--muted); font-size: .88rem; }
-.map-credit a, .map-content p button { text-decoration: underline; }
+.map-caption { margin-top: .5rem; color: var(--muted); font-size: .88rem; }
+.map-content p button { text-decoration: underline; }
 @media (max-width: 48rem) {
   .columns { grid-template-columns: 1fr; }
   .metrics { grid-template-columns: repeat(2, 1fr); }
