@@ -76,7 +76,8 @@ th:first-child { text-align: left; }
 .map-controls select, .map-controls label { max-width: 100%; }
 .map-zoom button { font-weight: 700; width: 2.5rem; cursor: pointer; }
 .map-zoom button:disabled { opacity: .4; cursor: default; }
-.map-plot { display: block; width: 100%; aspect-ratio: 2; background: #e3e8d7; border: 1px solid var(--line); }
+.map-plot { display: block; width: 100%; aspect-ratio: 2; background: #e3e8d7; outline: 1px solid var(--line); outline-offset: -1px; touch-action: none; user-select: none; cursor: grab; }
+.map-plot:active { cursor: grabbing; }
 .map-water { fill: #91bac2; }
 .map-highway { fill: #fdfbf3; }
 .map-building { fill: #b6a68f; }

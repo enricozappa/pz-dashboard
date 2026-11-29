@@ -46,6 +46,8 @@ Run `npm ci --include=dev`, `npm run build` and `npm start` from the repository 
 
 On the map experiment branch, one Express process serves the built client, API and map in both mock (`npm start`) and live (`npm start -- --live`) mode. The initial read-only FTP download and offline conversion produced the committed `apps/client/knox-country.json`. Each build packages that asset, so it is available at the first startup. Opening **Player map** fetches the geometry from Express. The browser positions markers from the cached roster and updates them with each new snapshot. The mock characters occupy two synthetic squares near Oak St. The map supports character selection, zoom and a whole-map view.
 
+Drag with the mouse or one finger to pan. Wheel and pinch zoom preserve the map point under the cursor or between the fingers. Manual navigation keeps that view as the roster updates. The center selector restores character following or the whole-map view. The zoom buttons work in every view.
+
 When a game update or map mod changes the mapped terrain, refresh the source geometry manually, verify its coordinate alignment and rebuild the client. [Map update instructions](docs/isometric-map.md#update-the-base-map)
 
 ## 4. How it works

@@ -1,0 +1,76 @@
+import { useEffect, useEffectEvent, useState } from 'react';
+
+export type MapCamera = { u: number; v: number; width: number };
+type Point = { x: number; y: number };
+type Gesture = (from: Point, to: Point, scale: number) => void;
+export const minViewWidth = 32;
+
+// Points are viewport offsets from the center, measured in viewport widths on both axes.
+export function moveCamera(view: MapCamera, from: Point, to: Point, scale: number, maxWidth: number): MapCamera {
+  const width = Math.max(minViewWidth, Math.min(maxWidth, view.width * scale));
+  return {
+    u: view.u + (from.x * view.width - to.x * width),
+    v: view.v + (from.y * view.width - to.y * width),
+    width
+  };
+}
+
+function relativePoint(point: Point, rect: DOMRect): Point {
+  // The SVG fits its 2:1 viewBox uniformly, including fractional CSS pixel sizes.
+  const size = Math.min(rect.width, rect.height * 2);
+  return { x: (point.x - rect.left - rect.width / 2) / size, y: (point.y - rect.top - rect.height / 2) / size };
+}
+
+function contacts(points: Map<number, Point>) {
+  const [first, second] = points.values();
+  if (!second) return { ...first, span: 0 };
+  return {
+    x: (first.x + second.x) / 2, y: (first.y + second.y) / 2,
+    span: Math.hypot(first.x - second.x, first.y - second.y)
+  };
+}
+
+export function useMapGestures(onGesture: Gesture) {
+  const [svg, setSvg] = useState<SVGSVGElement | null>(null);
+  const navigate = useEffectEvent(onGesture);
+
+  useEffect(() => {
+    if (!svg) return;
+    const points = new Map<number, Point>();
+    const controller = new AbortController();
+    const { signal } = controller;
+    svg.addEventListener('pointerdown', event => {
+      if (event.button !== 0 || points.size >= 2) return;
+      svg.setPointerCapture(event.pointerId);
+      points.set(event.pointerId, { x: event.clientX, y: event.clientY });
+    }, { signal });
+    svg.addEventListener('pointermove', event => {
+      if (!points.has(event.pointerId)) return;
+      const before = contacts(points);
+      points.set(event.pointerId, { x: event.clientX, y: event.clientY });
+      const after = contacts(points);
+      if (before.x === after.x && before.y === after.y && before.span === after.span) return;
+      const rect = svg.getBoundingClientRect();
+      const scale = before.span >= 1 && after.span >= 1 ? before.span / after.span : 1;
+      navigate(relativePoint(before, rect), relativePoint(after, rect), scale);
+    }, { signal });
+    function release(event: PointerEvent) {
+      points.delete(event.pointerId);
+    }
+    svg.addEventListener('pointerup', release, { signal });
+    svg.addEventListener('pointercancel', release, { signal });
+    svg.addEventListener('lostpointercapture', release, { signal });
+    svg.addEventListener('wheel', event => {
+      if (!event.deltaY) return;
+      event.preventDefault();
+      const rect = svg.getBoundingClientRect();
+      const point = relativePoint({ x: event.clientX, y: event.clientY }, rect);
+      let delta = event.deltaY;
+      if (event.deltaMode === WheelEvent.DOM_DELTA_LINE) delta *= 16;
+      if (event.deltaMode === WheelEvent.DOM_DELTA_PAGE) delta *= rect.height;
+      navigate(point, point, 2 ** (Math.min(1600, Math.max(-1600, delta)) / 400));
+    }, { signal, passive: false });
+    return () => controller.abort();
+  }, [svg]);
+  return setSvg;
+}

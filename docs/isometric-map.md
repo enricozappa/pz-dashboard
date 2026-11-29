@@ -6,7 +6,9 @@
 
 Run `npm run build` from the repository root on the experiment branch. Start one Node service with `npm start` for the mock preview or `npm start -- --live` for the configured game server. Both serve the same prebuilt map from the first startup.
 
-Open **Player map** below the two dashboard columns. The browser fetches the static geometry from the dashboard (876,854 bytes, about 265 kB with gzip) and plots the positions in the current roster. In live mode, markers update as scheduled observations reach the browser. The mock preview places two synthetic characters near Oak St. Select a character to follow their observed square, use the zoom buttons for a closer look, or choose **Whole map**.
+Open **Player map** below the two dashboard columns. The browser fetches the static geometry from the dashboard (876,854 bytes, about 265 kB with gzip) and plots the positions in the current roster. In live mode, markers update as scheduled observations reach the browser. The mock preview places two synthetic characters near Oak St.
+
+Drag with the mouse or one finger to pan. The mouse wheel zooms around the pointer, and a two-finger pinch zooms around the point between your fingers. The + and − buttons zoom around the center. A drag, wheel zoom or pinch switches to **Free view**, which stays in place as player positions update. Use **Center on** to follow a character again or choose **Whole map** to see all of Knox Country.
 
 ## What the host supplied
 

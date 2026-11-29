@@ -1,8 +1,9 @@
-import { useState } from 'react';
+import { memo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { z } from 'zod';
 import type { Dashboard } from '@pz/shared';
 import geometryUrl from '../knox-country.json?url';
+import { minViewWidth, moveCamera, useMapGestures, type MapCamera } from './map-navigation.ts';
 
 const paths = z.array(z.string());
 const geometrySchema = z.object({
@@ -13,7 +14,7 @@ const geometrySchema = z.object({
 });
 type Geometry = z.infer<typeof geometrySchema>;
 const layers = ['water', 'highway', 'railway', 'building'] as const;
-const zoomWidths = [32, 96, 240, 640, 1600];
+const center = { x: 0, y: 0 };
 
 function project(x: number, y: number) {
   return { u: x - y, v: (x + y) / 2 };
@@ -39,10 +40,21 @@ async function loadGeometry({ signal }: { signal: AbortSignal }) {
   return { geometry, world: worldView(geometry) };
 }
 
+// A camera move only changes the SVG viewBox and which cells are visible.
+const MapCell = memo(function MapCell({ cell }: { cell: Geometry['cells'][number] }) {
+  const origin = project(cell.x, cell.y);
+  return <g transform={`matrix(1 .5 -1 .5 ${origin.u} ${origin.v})`} fillRule="evenodd">
+    {layers.map(layer => <g key={layer} className={'map-' + layer}>
+      {cell[layer].map((d, index) => <path key={index} d={d}/>)}
+    </g>)}
+  </g>;
+});
+
 function MapView({ players, stale }: { players: Dashboard['players']; stale: boolean }) {
   const map = useQuery({ queryKey: ['knox-country-map', geometryUrl], queryFn: loadGeometry, staleTime: Infinity, retry: false });
   const [selection, setSelection] = useState<string | null>(null);
-  const [zoom, setZoom] = useState(2);
+  const [followWidth, setFollowWidth] = useState(240);
+  const [freeView, setFreeView] = useState<MapCamera | null>(null);
   const characters = players.value?.characters ?? [];
   // The public API deliberately has no persistent character ID.
   const occurrences = new Map<string, number>();
@@ -51,8 +63,22 @@ function MapView({ players, stale }: { players: Dashboard['players']; stale: boo
     occurrences.set(character.name, occurrence + 1);
     return { character, id: JSON.stringify([character.name, occurrence]), ...projectSquareCenter(character.x, character.y) };
   });
-  const focused = selection === 'world' ? undefined : markers.find(m => m.id === selection) ?? markers[0];
-  const view = focused ? { ...focused, width: zoomWidths[zoom] } : map.data?.world;
+  const focused = freeView || selection === 'world' ? undefined : markers.find(m => m.id === selection) ?? markers[0];
+  const view = freeView ?? (focused ? { u: focused.u, v: focused.v, width: followWidth } : map.data?.world);
+  const maxWidth = map.data?.world.width;
+  const surface = useMapGestures((from, to, scale) => {
+    if (!view || !maxWidth) return;
+    setFreeView(previous => {
+      const before = previous ?? view;
+      const after = moveCamera(before, from, to, scale, maxWidth);
+      return before.u === after.u && before.v === after.v && before.width === after.width ? previous : after;
+    });
+  });
+  function zoomBy(scale: number) {
+    if (!view || !maxWidth) return;
+    if (focused) setFollowWidth(width => Math.max(minViewWidth, Math.min(maxWidth, width * scale)));
+    else setFreeView(previous => moveCamera(previous ?? view, center, center, scale, maxWidth));
+  }
   const height = view ? view.width / 2 : 0;
   const geometry = map.data?.geometry;
   const visibleCells = geometry && view ? geometry.cells.filter(cell => {
@@ -63,35 +89,34 @@ function MapView({ players, stale }: { players: Dashboard['players']; stale: boo
 
   return <div className="map-content">
     <div className="map-controls">
-      <label>Center on <select value={focused?.id ?? 'world'} onChange={event => setSelection(event.target.value)}>
+      <label>Center on <select value={freeView ? 'free' : focused?.id ?? 'world'} onChange={event => {
+        setSelection(event.target.value);
+        setFreeView(null);
+      }}>
+        {freeView && <option value="free" disabled>Free view</option>}
         <option value="world">Whole map</option>
         {markers.map(({ character, id }) => <option key={id} value={id}>
           {character.name} · {character.x}, {character.y}
         </option>)}
       </select></label>
-      {focused && <div className="map-zoom">
-        <button type="button" aria-label="Zoom out" disabled={zoom === zoomWidths.length - 1} onClick={() => setZoom(zoom + 1)}>−</button>
-        <button type="button" aria-label="Zoom in" disabled={zoom === 0} onClick={() => setZoom(zoom - 1)}>+</button>
+      {view && maxWidth && <div className="map-zoom">
+        <button type="button" aria-label="Zoom out" disabled={view.width >= maxWidth} onClick={() => zoomBy(2)}>−</button>
+        <button type="button" aria-label="Zoom in" disabled={view.width <= minViewWidth} onClick={() => zoomBy(0.5)}>+</button>
       </div>}
     </div>
     {map.isError ? <p>Map geometry is unavailable. <button type="button" onClick={() => void map.refetch()}>Retry</button></p>
       : !geometry || !view ? <p>Loading Knox Country…</p>
-      : <svg className="map-plot" viewBox={`${view.u - view.width / 2} ${view.v - height / 2} ${view.width} ${height}`}
-          role="img" aria-label={focused ? 'Isometric map centered on ' + focused.character.name : 'Isometric map of Knox Country'}>
-        {visibleCells.map(cell => {
-          const origin = project(cell.x, cell.y);
-          return <g key={cell.x + ',' + cell.y} transform={`matrix(1 .5 -1 .5 ${origin.u} ${origin.v})`} fillRule="evenodd">
-            {layers.map(layer => <g key={layer} className={'map-' + layer}>
-              {cell[layer].map((d, index) => <path key={index} d={d}/>)}
-            </g>)}
-          </g>;
-        })}
+      : <svg ref={surface} className="map-plot" viewBox={`${view.u - view.width / 2} ${view.v - height / 2} ${view.width} ${height}`}
+          role="img" aria-describedby="map-navigation-help"
+          aria-label={focused ? 'Isometric map centered on ' + focused.character.name : 'Isometric map of Knox Country'}>
+        {visibleCells.map(cell => <MapCell key={cell.x + ',' + cell.y} cell={cell}/>)}
         {markers.map(marker => <circle key={marker.id} cx={marker.u} cy={marker.v} r={view.width * 0.008}
           className={stale ? 'map-pin stale-pin' : 'map-pin'}>
           <title>{marker.character.name} · X {marker.character.x}, Y {marker.character.y}</title>
         </circle>)}
         {focused && <circle className="map-focus" cx={focused.u} cy={focused.v} r={view.width * 0.015}/>}
       </svg>}
+    {geometry && <p id="map-navigation-help" className="map-caption">Drag with the mouse or one finger to pan. Zoom with the mouse wheel, a two-finger pinch, or the + and − buttons. Select a character to follow them again.</p>}
     {view && geometry && !visibleCells.length && <p>No mapped cells in this view.</p>}
     <p className="map-caption">{players.state === 'unavailable' ? 'Player positions are unavailable.'
       : characters.length === 0 ? (stale ? 'No players at the last observation.' : 'No connected players.')
