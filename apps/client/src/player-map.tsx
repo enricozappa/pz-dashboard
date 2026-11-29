@@ -120,8 +120,7 @@ function MapView({ players, stale }: { players: Dashboard['players']; stale: boo
     {view && geometry && !visibleCells.length && <p>No mapped cells in this view.</p>}
     <p className="map-caption">{players.state === 'unavailable' ? 'Player positions are unavailable.'
       : characters.length === 0 ? (stale ? 'No players at the last observation.' : 'No connected players.')
-      : <>{stale ? 'Last observed positions' : 'Observed positions'} · <time dateTime={players.at}>{new Date(players.at).toLocaleString()}</time>
-        {focused && <> · {focused.character.z === null ? 'Floor unknown' : 'Reported floor ' + focused.character.z}</>}</>}
+      : <>{stale ? 'Last observed positions' : 'Observed positions'} · <time dateTime={players.at}>{new Date(players.at).toLocaleString()}</time></>}
     </p>
   </div>;
 }
