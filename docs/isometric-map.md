@@ -1,14 +1,14 @@
-# Isometric player map feasibility
+# Isometric player map
 
-**A ground map with square-level player markers is feasible on this server.** Its own Knox Country vector map aligns with the absolute X/Y coordinates already published by the dashboard. A browser can draw roads, water, railways and building footprints in an isometric view and update the markers with each cached roster. The map geometry can be prepared once per map revision.
+The dashboard draws Knox Country's roads, water, railways and building footprints as an isometric SVG map. It places each player marker at the center of the X/Y square reported by the game and each town dot at the game's label coordinates. The sessions feed supplies horizontal position only, so all markers appear on the ground map.
 
-## Try the experiment
+## Use the player map
 
-Run `npm run build` from the repository root on the experiment branch. Start one Node service with `npm start` for the mock preview or `npm start -- --live` for the configured game server. Both serve the same prebuilt map from the first startup.
+Run `npm run build` from the repository root. Start one Node service with `npm start` for the mock preview or `npm start -- --live` for the configured game server. Both serve the same prebuilt map from the first startup.
 
 Open **Player map** below the two dashboard columns. The browser fetches the static map from the dashboard (877,490 bytes, about 265 kB with gzip) and plots the positions in the current roster. In live mode, markers update as scheduled observations reach the browser. The mock preview places two synthetic characters near Oak St.
 
-Choose **Whole map** to see city and town names. Each dot marks the position of the game's town annotation. On narrow screens, zoom in to reveal names that would otherwise overlap.
+Choose **Whole map** to see the 12 city and town locations. Each dot stays at the game's coordinates as you pan and zoom. Names move around nearby player markers and other labels. On narrow screens, zoom in to reveal names that would otherwise overlap.
 
 Click or tap a marker to see the character’s name beside it. If several markers overlap where you tap, their names and coordinates appear below the map. Click empty map space or press Escape while a marker has focus to dismiss the names. Keyboard users can tab to a visible marker and press Enter or Space.
 
@@ -31,7 +31,7 @@ On November 29, a read-only inspection of `worldmap-annotations.lua` in that sam
 
 ## Update the base map
 
-The initial map was generated offline from the two files downloaded over read-only FTP. The result is committed as `apps/client/knox-country.json`. The converter keeps filled polygons from the four displayed layers and preserves interior rings. Thin line features, forest cover, interiors and changes made during play are outside this base layer.
+The converter reads `worldmap.xml` for terrain, uses `streets.xml` to check road alignment and reads `worldmap-annotations.lua` for town labels. The resulting asset is committed as `apps/client/knox-country.json`. The converter keeps filled polygons from the four displayed layers and preserves interior rings. Thin line features, forest cover, interiors and changes made during play are outside this base layer.
 
 If an update changes the Knox Country map, copy the matching `worldmap.xml`, `streets.xml` and `worldmap-annotations.lua` into a local directory. From the repository root, check the new road alignment against the control points below. Running the converter with just the directory prints the registration results.
 

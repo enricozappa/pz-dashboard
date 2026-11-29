@@ -16,7 +16,13 @@ npm start
 
 The default preview uses two synthetic characters and needs no credentials. For development, run `npm run dev:server` and `npm run dev:client` in separate terminals, then open the URL printed by Vite. Its `/api` proxy expects the backend on port 3000.
 
-On the map experiment branch, one Node service serves the dashboard, API and map. After building, use `npm start` for the mock preview or `npm start -- --live` for the configured game server. The build includes the Knox Country map prepared from a one-time, read-only FTP download. Expand **Player map** to load it and center on a character. Markers follow the dashboard snapshots. If the map geometry changes, regenerate the asset manually and rebuild. [Map update instructions](docs/isometric-map.md#update-the-base-map)
+## Player map
+
+Expand **Player map** to see the latest observed character positions on an isometric ground map of Knox Country. Click or tap a marker to identify a character. When markers overlap, the map lists their names and X/Y coordinates below it. Use **Center on** to follow a character, or choose **Whole map** to see the 12 cities and towns marked at their in-game positions.
+
+Drag with the mouse or one finger to pan. Zoom with the mouse wheel, a two-finger pinch, or the **+** and **−** buttons. On smaller screens, zoom in to reveal town names where the labels are crowded.
+
+The same Node process serves the dashboard, API, and bundled map in mock and live mode. Player markers update with each roster snapshot. If the game's terrain or town annotations change, regenerate the map asset and rebuild. [Map update instructions](docs/isometric-map.md#update-the-base-map)
 
 ## Live refresh
 

@@ -13,6 +13,7 @@ The responsive dashboard shows the following observations.
 - Server status and the exact game version, if verified.
 - Number and character names of all currently connected players on the cooperative PvE server.
 - Player coordinates (X/Y, and Z if available).
+- An interactive isometric ground map of Knox Country with player markers at the centers of their reported X/Y squares and labels for 12 cities and towns.
 - Zombie kills and **Days survived** for connected characters. The API preserves the mod’s fractional `hoursSurvived`. The dashboard rounds down to whole hours, displays completed 24-hour days and appends the remaining hours only when at least one remains. For example, 96.9 hours appears as “4 days” and 97 hours as “4 days and 1 hour.” Zombie kills, day counts and whole skill XP use plain digits through `99999` and commas from `100,000` upward.
 - Character skills. The API keeps all validated skills with public names. Each character’s expandable table counts and shows skills with positive XP, sorted by descending level and then descending XP. Filtering and sorting use the original XP values. The table rounds XP down for display. Long tables scroll, and a character with stats but no positive-XP skills shows “No skills with XP.”
 - Configured mods and Workshop IDs.
@@ -26,7 +27,7 @@ Missing or unverified information must not block the rest of the dashboard. Show
 
 Show a single warning with the last successful sync time when the dashboard displays cached observations after a failed or skipped refresh. If only some data is stale, or some observations predate that sync, group the affected data by its actual retrieval time in the same warning.
 
-No authentication, database, historical statistics, offline-player tracking, administrative features or interactive map in this release.
+Authentication, a database, historical statistics, offline-player tracking and administrative features are outside the scope of this release.
 
 ## 3. Stack and repository
 
@@ -44,13 +45,17 @@ Use Node.js 24.x and the root npm lockfile. Use strict TypeScript, ESLint (inclu
 
 Run `npm ci --include=dev`, `npm run build` and `npm start` from the repository root for a local preview with two synthetic characters. For hot reload, run `npm run dev:server` and `npm run dev:client` in separate terminals. The Vite development proxy forwards `/api` to port 3000.
 
-On the map experiment branch, one Express process serves the built client, API and map in both mock (`npm start`) and live (`npm start -- --live`) mode. The initial read-only FTP download and offline conversion produced the committed `apps/client/knox-country.json`. Each build packages that asset, so it is available at the first startup. Opening **Player map** fetches the geometry from Express. The browser positions markers from the cached roster and updates them with each new snapshot. The mock characters occupy two synthetic squares near Oak St. The map supports character selection, zoom and a whole-map view.
+### Player map
 
-Drag with the mouse or one finger to pan. Wheel and pinch zoom preserve the map point under the cursor or between the fingers. Manual navigation keeps that view as the roster updates. The center selector restores character following or the whole-map view. The zoom buttons work in every view.
+One Express process serves the built client, API and map in both mock (`npm start`) and live (`npm start -- --live`) mode. Each build packages `apps/client/knox-country.json`, generated offline from the game files. Opening **Player map** fetches this asset from Express. The browser updates markers from the cached roster. The mock characters occupy two synthetic squares near Oak St.
+
+Clicking or tapping a player marker shows the character's public name beside it. If the pointer hits multiple markers, their names and X/Y coordinates appear below the map. Keyboard users can focus a visible marker and press Enter or Space to identify the character.
+
+Drag with the mouse or one finger to pan. Using the mouse wheel or a two-finger pinch keeps the point under the cursor or between the fingers fixed while zooming. These gestures switch to **Free view**, which stays in place as the roster updates. Use **Center on** to follow a character again or select **Whole map**. The zoom buttons work in every view.
 
 The offline converter includes the installed game's 12 city and town annotations in the map asset. The client projects their absolute X/Y coordinates with the terrain and draws the labels beneath the player markers. On crowded views it keeps the location dots and shows as many names as fit without overlap.
 
-When a game update or map mod changes the mapped terrain, refresh the source geometry manually, verify its coordinate alignment and rebuild the client. [Map update instructions](docs/isometric-map.md#update-the-base-map)
+When a game update or map mod changes the terrain or town annotations, refresh the source files, verify their coordinate alignment and rebuild the client. [Map update instructions](docs/isometric-map.md#update-the-base-map)
 
 ## 4. How it works
 
@@ -126,6 +131,7 @@ The public API is read-only. Allow only fixed backend-controlled FTP paths and m
 | Nov 25 | `666f7fb`, `8c00a90`, `d6edf24` | Visible tabs began sharing a scheduled refresh through the watch endpoint. The page displays world timestamps to whole seconds and groups stale observations in one warning. |
 | Nov 26 | `12bd439`, `a176fff` | The backend normalized mod ID prefixes and added exact game version, last restart and observed uptime. For the observed boot, console and debug logs agreed on `42.22.2`, and the mod's ready marker followed the listening log entry by three milliseconds. |
 | Nov 26 | `42da054`, `d2ffcc5` | The client began filtering and sorting displayed skills by XP. Mock mode gained a second character, and the page and Node console gained a countdown to the next scheduled sync. |
+| Nov 28–29 | `bd48678`, `25e9ebc`, `e682e5a`, `30dd8e2` | The isometric player map shipped with mouse and touch navigation, selectable player markers and 12 city and town labels. |
 
 The world metadata update cadence remains unknown. The reported explored-cell count belongs to the source date. Use sanitized fixtures for routine development and the running dashboard’s scheduled observations for approved live validation. See the [dated PoC and startup observations](docs/poc-results.md).
 
@@ -139,5 +145,5 @@ Proceed autonomously with local implementation, ordinary offline tests and use o
 
 ## 9. Later
 
-- The `experiment/isometric-player-map` branch prototypes an optional isometric player map using the server's static Knox Country vector geometry and the existing public roster. Its [feasibility report](docs/isometric-map.md) records the coordinate checks, asset terms and remaining in-game validation.
+- Compare a connected player's marker with a recognizable in-game square to complement the existing street and fixture checks. [Map accuracy checks](docs/isometric-map.md#accuracy-in-use)
 - Historical statistics and persistence only if an actual need arises.
