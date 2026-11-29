@@ -1,5 +1,5 @@
 // Offline converter for the inspected worldmap.xml 1.0 Polygon format.
-// Run from the repository root with local copies of worldmap.xml and streets.xml.
+// Asset generation also reads the installed map's worldmap-annotations.lua as text.
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -67,4 +67,19 @@ for (const size of [cellSize, 256]) {
   const matches = samples.filter(([x, y]) => onRoad(x, y, size)).length;
   console.log(`${size} squares/cell: ${matches} of ${samples.length} street samples inside road polygons`);
 }
-if (destination) writeFileSync(destination, JSON.stringify({ cellSize, cells }) + '\n');
+if (destination) {
+  const annotations = readFileSync(join(sourceDirectory, 'worldmap-annotations.lua'), 'utf8');
+  const towns = [];
+  for (const record of annotations.split(/^[ \t]*symbol\s*=\s*symbolsAPI:/m)) {
+    const town = /^addUntranslatedText\("MapLabel_([A-Za-z]+)",\s*"text-town",\s*(-?\d+),\s*(-?\d+)\)/.exec(record);
+    if (!town) continue;
+    const scale = Number(/symbol:setScale\(([\d.]+)\)/.exec(record)?.[1] ?? 1);
+    const name = town[1].replace(/([a-z])([A-Z])/g, '$1 $2');
+    towns.push({ name, x: Number(town[2]), y: Number(town[3]), scale });
+  }
+  if (!towns.length) throw new Error('No named towns found in worldmap-annotations.lua');
+  // Give prominent in-game names first choice of space on crowded views.
+  towns.sort((a, b) => b.scale - a.scale);
+  writeFileSync(destination, JSON.stringify({ cellSize, cells, towns }) + '\n');
+  console.log(`Wrote ${towns.length} town labels`);
+}

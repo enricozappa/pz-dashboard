@@ -6,7 +6,9 @@
 
 Run `npm run build` from the repository root on the experiment branch. Start one Node service with `npm start` for the mock preview or `npm start -- --live` for the configured game server. Both serve the same prebuilt map from the first startup.
 
-Open **Player map** below the two dashboard columns. The browser fetches the static geometry from the dashboard (876,854 bytes, about 265 kB with gzip) and plots the positions in the current roster. In live mode, markers update as scheduled observations reach the browser. The mock preview places two synthetic characters near Oak St.
+Open **Player map** below the two dashboard columns. The browser fetches the static map from the dashboard (877,490 bytes, about 265 kB with gzip) and plots the positions in the current roster. In live mode, markers update as scheduled observations reach the browser. The mock preview places two synthetic characters near Oak St.
+
+Choose **Whole map** to see city and town names. Each dot marks the position of the game's town annotation. On narrow screens, zoom in to reveal names that would otherwise overlap.
 
 Click or tap a marker to see the character’s name beside it. If several markers overlap where you tap, their names and coordinates appear below the map. Click empty map space or press Escape while a marker has focus to dismiss the names. Keyboard users can tab to a visible marker and press Enter or Space.
 
@@ -16,7 +18,7 @@ Drag with the mouse or one finger to pan. The mouse wheel zooms around the point
 
 On November 28, 2026, a read-only FTP inspection found a single configured map entry, `Muldraugh, KY`. The installed mod's `sessions.lua` emits `math.floor(p:getX())` and `math.floor(p:getY())` and omits Z. The backend validates those integers and passes them through. The November 25 occupied-player observation had the same fields. [Integration findings](poc-results.md#occupied-admin-session-observation-november-25-2026)
 
-Two local copies from `media/maps/Muldraugh, KY/` provided independent geometry for the registration check. Only a local copy of each map file is needed to reproduce it.
+Two XML files from `media/maps/Muldraugh, KY/` provided independent geometry for the registration check.
 
 | File | Bytes | SHA-256 |
 | --- | ---: | --- |
@@ -25,11 +27,13 @@ Two local copies from `media/maps/Muldraugh, KY/` provided independent geometry 
 
 The first file contains 1,152 XML cells with 9,584 building features, 3,369 highway features, 577 water features and 217 railway features. The second contains 1,098 street records with centerlines in absolute game coordinates. The host also lists a separate forest layer. The explored-cell count in the dashboard is a different observation and supplies no geometry.
 
+On November 29, a read-only inspection of `worldmap-annotations.lua` in that same directory identified 12 `text-town` records. Their coordinates are absolute game positions. For example, the game labels West Point at (11654, 6864) and Louisville at (13077, 2238). The converter packages their English names, coordinates and relative label scales. [The Indie Stone’s map annotation notes](https://theindiestone.com/forums/topic/85775-42110-unstable-released/)
+
 ## Update the base map
 
 The initial map was generated offline from the two files downloaded over read-only FTP. The result is committed as `apps/client/knox-country.json`. The converter keeps filled polygons from the four displayed layers and preserves interior rings. Thin line features, forest cover, interiors and changes made during play are outside this base layer.
 
-If an update changes the Knox Country map, copy the matching `worldmap.xml` and `streets.xml` into a local directory. From the repository root, check the new road alignment against the control points below. Running the converter with just the directory prints the registration results.
+If an update changes the Knox Country map, copy the matching `worldmap.xml`, `streets.xml` and `worldmap-annotations.lua` into a local directory. From the repository root, check the new road alignment against the control points below. Running the converter with just the directory prints the registration results.
 
 ```sh
 node --import tsx scripts/poc/map-geometry.ts "/path/to/media/maps/Muldraugh, KY"

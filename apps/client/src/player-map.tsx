@@ -4,10 +4,12 @@ import { z } from 'zod';
 import type { Dashboard } from '@pz/shared';
 import geometryUrl from '../knox-country.json?url';
 import { minViewWidth, moveCamera, useMapGestures, type MapCamera } from './map-navigation.ts';
+import { TownLabels } from './town-labels.tsx';
 
 const paths = z.array(z.string());
 const geometrySchema = z.object({
   cellSize: z.literal(300),
+  towns: z.array(z.object({ name: z.string().min(1), x: z.number(), y: z.number(), scale: z.number().positive() })).default([]),
   cells: z.array(z.object({
     x: z.int(), y: z.int(), water: paths, highway: paths, railway: paths, building: paths
   })).min(1)
@@ -37,7 +39,8 @@ async function loadGeometry({ signal }: { signal: AbortSignal }) {
   const response = await fetch(geometryUrl, { signal });
   if (!response.ok) throw new Error('Map unavailable');
   const geometry = geometrySchema.parse(await response.json());
-  return { geometry, world: worldView(geometry) };
+  const towns = geometry.towns.map(({ name, x, y, scale }) => ({ name, scale, ...project(x, y) }));
+  return { geometry, world: worldView(geometry), towns };
 }
 
 // A camera move only changes the SVG viewBox and which cells are visible.
@@ -124,13 +127,14 @@ function MapView({ players, stale }: { players: Dashboard['players']; stale: boo
       </div>}
     </div>
     {map.isError ? <p>Map geometry is unavailable. <button type="button" onClick={() => void map.refetch()}>Retry</button></p>
-      : !geometry || !view ? <p>Loading Knox Country…</p>
+      : !map.data || !view ? <p>Loading Knox Country…</p>
       : <div className="map-stage">
         <svg ref={surface} className="map-plot" viewBox={`${view.u - view.width / 2} ${view.v - height / 2} ${view.width} ${height}`}
           role="group" aria-describedby="map-navigation-help" onClick={() => setIdentifiedIds([])}
           onKeyDown={event => { if (event.key === 'Escape') setIdentifiedIds([]); }}
           aria-label={focused ? 'Isometric map centered on ' + focused.character.name : 'Isometric map of Knox Country'}>
           {visibleCells.map(cell => <MapCell key={cell.x + ',' + cell.y} cell={cell}/>)}
+          <TownLabels towns={map.data.towns} view={view} players={markers}/>
           {markers.map(({ id, u, v, character }) => {
             const label = `${character.name} · X ${character.x}, Y ${character.y}`;
             const visible = Math.abs(u - view.u) <= view.width / 2 && Math.abs(v - view.v) <= height / 2;

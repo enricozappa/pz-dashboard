@@ -48,6 +48,8 @@ On the map experiment branch, one Express process serves the built client, API a
 
 Drag with the mouse or one finger to pan. Wheel and pinch zoom preserve the map point under the cursor or between the fingers. Manual navigation keeps that view as the roster updates. The center selector restores character following or the whole-map view. The zoom buttons work in every view.
 
+The offline converter includes the installed game's 12 city and town annotations in the map asset. The client projects their absolute X/Y coordinates with the terrain and draws the labels beneath the player markers. On crowded views it keeps the location dots and shows as many names as fit without overlap.
+
 When a game update or map mod changes the mapped terrain, refresh the source geometry manually, verify its coordinate alignment and rebuild the client. [Map update instructions](docs/isometric-map.md#update-the-base-map)
 
 ## 4. How it works

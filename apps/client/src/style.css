@@ -90,6 +90,10 @@ th:first-child { text-align: left; }
 .map-highway { fill: #fdfbf3; }
 .map-building { fill: #b6a68f; }
 .map-railway { fill: #7a8079; }
+.map-towns { pointer-events: none; fill: #30412e; }
+.map-towns circle { stroke: #fafbf3; stroke-width: 1; }
+.map-towns line { stroke: #53604a; stroke-width: 1; }
+.map-towns text { font-family: var(--mono); font-weight: 650; paint-order: stroke; stroke: #f8f9ef; stroke-width: 3; stroke-linejoin: round; }
 .map-pin { fill: #a53621; stroke: white; stroke-width: 2; vector-effect: non-scaling-stroke; }
 .stale-pin { fill: #765927; }
 .map-focus { fill: none; stroke: #362b20; stroke-width: 1.5; vector-effect: non-scaling-stroke; pointer-events: none; }
