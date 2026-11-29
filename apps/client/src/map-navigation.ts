@@ -39,13 +39,19 @@ export function useMapGestures(onGesture: Gesture) {
     const points = new Map<number, Point>();
     const controller = new AbortController();
     const { signal } = controller;
+    let tapStart: Point | null = null;
     svg.addEventListener('pointerdown', event => {
       if (event.button !== 0 || points.size >= 2) return;
-      svg.setPointerCapture(event.pointerId);
-      points.set(event.pointerId, { x: event.clientX, y: event.clientY });
+      const marker = event.target instanceof Element ? event.target.closest('[data-map-marker]') : null;
+      (marker ?? svg).setPointerCapture(event.pointerId);
+      const point = { x: event.clientX, y: event.clientY };
+      tapStart = points.size === 0 ? point : null;
+      points.set(event.pointerId, point);
     }, { signal });
     svg.addEventListener('pointermove', event => {
       if (!points.has(event.pointerId)) return;
+      if (tapStart && Math.hypot(event.clientX - tapStart.x, event.clientY - tapStart.y) < 5) return;
+      tapStart = null;
       const before = contacts(points);
       points.set(event.pointerId, { x: event.clientX, y: event.clientY });
       const after = contacts(points);
@@ -59,7 +65,12 @@ export function useMapGestures(onGesture: Gesture) {
     }
     svg.addEventListener('pointerup', release, { signal });
     svg.addEventListener('pointercancel', release, { signal });
-    svg.addEventListener('lostpointercapture', release, { signal });
+    // A marker removed by a roster update loses capture at the document.
+    svg.ownerDocument.addEventListener('lostpointercapture', release, { signal });
+    // Browsers can dispatch a click after a captured drag or pinch ends.
+    svg.addEventListener('click', event => {
+      if (event.detail > 0 && !tapStart) event.stopPropagation();
+    }, { signal, capture: true });
     svg.addEventListener('wheel', event => {
       if (!event.deltaY) return;
       event.preventDefault();

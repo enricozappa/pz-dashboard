@@ -8,6 +8,8 @@ Run `npm run build` from the repository root on the experiment branch. Start one
 
 Open **Player map** below the two dashboard columns. The browser fetches the static geometry from the dashboard (876,854 bytes, about 265 kB with gzip) and plots the positions in the current roster. In live mode, markers update as scheduled observations reach the browser. The mock preview places two synthetic characters near Oak St.
 
+Click or tap a marker to see the character’s name beside it. If several markers overlap where you tap, their names and coordinates appear below the map. Click empty map space or press Escape while a marker has focus to dismiss the names. Keyboard users can tab to a visible marker and press Enter or Space.
+
 Drag with the mouse or one finger to pan. The mouse wheel zooms around the pointer, and a two-finger pinch zooms around the point between your fingers. The + and − buttons zoom around the center. A drag, wheel zoom or pinch switches to **Free view**, which stays in place as player positions update. Use **Center on** to follow a character again or choose **Whole map** to see all of Knox Country.
 
 ## What the host supplied

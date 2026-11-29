@@ -1,4 +1,4 @@
-import { memo, useState } from 'react';
+import { memo, useState, type MouseEvent } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { z } from 'zod';
 import type { Dashboard } from '@pz/shared';
@@ -53,6 +53,7 @@ const MapCell = memo(function MapCell({ cell }: { cell: Geometry['cells'][number
 function MapView({ players, stale }: { players: Dashboard['players']; stale: boolean }) {
   const map = useQuery({ queryKey: ['knox-country-map', geometryUrl], queryFn: loadGeometry, staleTime: Infinity, retry: false });
   const [selection, setSelection] = useState<string | null>(null);
+  const [identifiedIds, setIdentifiedIds] = useState<string[]>([]);
   const [followWidth, setFollowWidth] = useState(240);
   const [freeView, setFreeView] = useState<MapCamera | null>(null);
   const characters = players.value?.characters ?? [];
@@ -81,6 +82,23 @@ function MapView({ players, stale }: { players: Dashboard['players']; stale: boo
   }
   const height = view ? view.width / 2 : 0;
   const geometry = map.data?.geometry;
+  const identified = markers.filter(marker => identifiedIds.includes(marker.id));
+  const anchor = identified.length === 1 ? identified[0] : undefined;
+  const labelX = anchor && view ? 0.5 + (anchor.u - view.u) / view.width : -1;
+  const labelY = anchor && view ? 0.5 + (anchor.v - view.v) / height : -1;
+
+  function identify(event: MouseEvent<SVGGElement>, id: string) {
+    event.stopPropagation();
+    const ids = new Set([id]);
+    // At world zoom several markers can occupy the same screen pixel.
+    if (event.detail > 0) {
+      for (const element of document.elementsFromPoint(event.clientX, event.clientY)) {
+        const hit = element.closest('[data-map-marker]')?.getAttribute('data-map-marker');
+        if (hit) ids.add(hit);
+      }
+    }
+    setIdentifiedIds([...ids]);
+  }
   const visibleCells = geometry && view ? geometry.cells.filter(cell => {
     const origin = project(cell.x, cell.y);
     return Math.abs(origin.u - view.u) <= view.width / 2 + geometry.cellSize &&
@@ -92,6 +110,7 @@ function MapView({ players, stale }: { players: Dashboard['players']; stale: boo
       <label>Center on <select value={freeView ? 'free' : focused?.id ?? 'world'} onChange={event => {
         setSelection(event.target.value);
         setFreeView(null);
+        setIdentifiedIds([]);
       }}>
         {freeView && <option value="free" disabled>Free view</option>}
         <option value="world">Whole map</option>
@@ -106,17 +125,40 @@ function MapView({ players, stale }: { players: Dashboard['players']; stale: boo
     </div>
     {map.isError ? <p>Map geometry is unavailable. <button type="button" onClick={() => void map.refetch()}>Retry</button></p>
       : !geometry || !view ? <p>Loading Knox Country…</p>
-      : <svg ref={surface} className="map-plot" viewBox={`${view.u - view.width / 2} ${view.v - height / 2} ${view.width} ${height}`}
-          role="img" aria-describedby="map-navigation-help"
+      : <div className="map-stage">
+        <svg ref={surface} className="map-plot" viewBox={`${view.u - view.width / 2} ${view.v - height / 2} ${view.width} ${height}`}
+          role="group" aria-describedby="map-navigation-help" onClick={() => setIdentifiedIds([])}
+          onKeyDown={event => { if (event.key === 'Escape') setIdentifiedIds([]); }}
           aria-label={focused ? 'Isometric map centered on ' + focused.character.name : 'Isometric map of Knox Country'}>
-        {visibleCells.map(cell => <MapCell key={cell.x + ',' + cell.y} cell={cell}/>)}
-        {markers.map(marker => <circle key={marker.id} cx={marker.u} cy={marker.v} r={view.width * 0.008}
-          className={stale ? 'map-pin stale-pin' : 'map-pin'}>
-          <title>{marker.character.name} · X {marker.character.x}, Y {marker.character.y}</title>
-        </circle>)}
-        {focused && <circle className="map-focus" cx={focused.u} cy={focused.v} r={view.width * 0.015}/>}
-      </svg>}
-    {geometry && <p id="map-navigation-help" className="map-caption">Drag with the mouse or one finger to pan. Zoom with the mouse wheel, a two-finger pinch, or the + and − buttons. Select a character to follow them again.</p>}
+          {visibleCells.map(cell => <MapCell key={cell.x + ',' + cell.y} cell={cell}/>)}
+          {markers.map(({ id, u, v, character }) => {
+            const label = `${character.name} · X ${character.x}, Y ${character.y}`;
+            const visible = Math.abs(u - view.u) <= view.width / 2 && Math.abs(v - view.v) <= height / 2;
+            return <g key={id} data-map-marker={id} role="button" tabIndex={visible ? 0 : -1} aria-label={label}
+              data-identified={identifiedIds.includes(id) || undefined} onClick={event => identify(event, id)}
+              onKeyDown={event => {
+                if (event.key === 'Enter' || event.key === ' ') {
+                  event.preventDefault();
+                  setIdentifiedIds([id]);
+                }
+              }}>
+              <title>{label}</title>
+              <circle className="map-hit" cx={u} cy={v} r={view.width * 0.008}/>
+              <circle className={stale ? 'map-pin stale-pin' : 'map-pin'} cx={u} cy={v} r={view.width * 0.008}/>
+            </g>;
+          })}
+          {focused && <circle className="map-focus" cx={focused.u} cy={focused.v} r={view.width * 0.015}/>}
+        </svg>
+        {anchor && labelX >= 0 && labelX <= 1 && labelY >= 0 && labelY <= 1 &&
+          <output className="map-name-label" data-left={labelX > 0.5} data-above={labelY > 0.5}
+            style={{ left: `${labelX * 100}%`, top: `${labelY * 100}%` }}>
+            {anchor.character.name}
+          </output>}
+        {identified.length > 1 && <output className="map-name-list" aria-label="Selected players">
+          {identified.map(({ id, character }) => <span key={id}>{character.name} · X {character.x}, Y {character.y}</span>)}
+        </output>}
+      </div>}
+    {geometry && <p id="map-navigation-help" className="map-caption">Click or tap a player marker to see who is there. Drag with the mouse or one finger to pan. Zoom with the mouse wheel, a two-finger pinch, or the + and − buttons. Select a character to follow them again.</p>}
     {view && geometry && !visibleCells.length && <p>No mapped cells in this view.</p>}
     <p className="map-caption">{players.state === 'unavailable' ? 'Player positions are unavailable.'
       : characters.length === 0 ? (stale ? 'No players at the last observation.' : 'No connected players.')
