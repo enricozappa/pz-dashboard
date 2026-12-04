@@ -172,8 +172,8 @@ function MapView({ players, stale }: { players: Dashboard['players']; stale: boo
 }
 
 export function PlayerMap({ players, stale }: { players: Dashboard['players']; stale: boolean }) {
-  const [open, setOpen] = useState(false);
-  return <details id="player-map" className="panel map-panel" onToggle={event => setOpen(event.currentTarget.open)}>
+  const [open, setOpen] = useState(true);
+  return <details id="player-map" className="panel map-panel" open={open} onToggle={event => setOpen(event.currentTarget.open)}>
     <summary>Player map <span>Knox Country · Ground view</span></summary>
     {open && <MapView players={players} stale={stale}/>}
   </details>;

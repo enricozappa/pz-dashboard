@@ -47,7 +47,7 @@ Run `npm ci --include=dev`, `npm run build` and `npm start` from the repository 
 
 ### Player map
 
-One Express process serves the built client, API and map in both mock (`npm start`) and live (`npm start -- --live`) mode. Each build packages `apps/client/knox-country.json`, generated offline from the game files. Opening **Player map** fetches this asset from Express. The browser updates markers from the cached roster. The mock characters occupy two synthetic squares near Oak St.
+One Express process serves the built client, API and map in both mock (`npm start`) and live (`npm start -- --live`) mode. Each build packages `apps/client/knox-country.json`, generated offline from the game files. **Player map** starts expanded when the dashboard first displays a snapshot and fetches the map asset from Express. Users can collapse or reopen it with its heading. The browser updates markers from the cached roster. The mock characters occupy two synthetic squares near Oak St.
 
 Clicking or tapping a player marker shows the character's public name beside it. If the pointer hits multiple markers, their names and X/Y coordinates appear below the map. Keyboard users can focus a visible marker and press Enter or Space to identify the character.
 

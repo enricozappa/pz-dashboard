@@ -6,7 +6,7 @@ The dashboard draws Knox Country's roads, water, railways and building footprint
 
 Run `npm run build` from the repository root. Start one Node service with `npm start` for the mock preview or `npm start -- --live` for the configured game server. Both serve the same prebuilt map from the first startup.
 
-Open **Player map** below the two dashboard columns. The browser fetches the static map from the dashboard (877,490 bytes, about 265 kB with gzip) and plots the positions in the current roster. In live mode, markers update as scheduled observations reach the browser. The mock preview places two synthetic characters near Oak St.
+**Player map** opens by default below the two dashboard columns. Select its heading to collapse or reopen it. The browser fetches the static map from the dashboard (877,490 bytes, about 265 kB with gzip) and plots the positions in the current roster. In live mode, markers update as scheduled observations reach the browser. The mock preview places two synthetic characters near Oak St.
 
 Choose **Whole map** to see the 12 city and town locations. Each dot stays at the game's coordinates as you pan and zoom. Names move around nearby player markers and other labels. On narrow screens, zoom in to reveal names that would otherwise overlap.
 

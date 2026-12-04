@@ -18,7 +18,7 @@ The default preview uses two synthetic characters and needs no credentials. For 
 
 ## Player map
 
-Expand **Player map** to see the latest observed character positions on an isometric ground map of Knox Country. Click or tap a marker to identify a character. When markers overlap, the map lists their names and X/Y coordinates below it. Use **Center on** to follow a character, or choose **Whole map** to see the 12 cities and towns marked at their in-game positions.
+**Player map** opens by default and shows the latest observed character positions on an isometric ground map of Knox Country. Select its heading to collapse or reopen it. Click or tap a marker to identify a character. When markers overlap, the map lists their names and X/Y coordinates below it. Use **Center on** to follow a character, or choose **Whole map** to see the 12 cities and towns marked at their in-game positions.
 
 Drag with the mouse or one finger to pan. Zoom with the mouse wheel, a two-finger pinch, or the **+** and **−** buttons. On smaller screens, zoom in to reveal town names where the labels are crowded.
 

@@ -1,5 +1,6 @@
-import { createElement, Fragment } from 'react';
+import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { expect, test } from 'vitest';
 import type { Dashboard, Roster } from '@pz/shared';
 import { Overview } from './overview.tsx';
@@ -16,9 +17,15 @@ const empty: Dashboard = {
 
 function render(data: Dashboard, disconnected = false) {
   const props = { data, disconnected };
-  return renderToStaticMarkup(createElement(Fragment, null,
+  return renderToStaticMarkup(createElement(QueryClientProvider, { client: new QueryClient() },
     createElement(SyncStatus, props), createElement(Overview, props)));
 }
+
+test('opens the player map when the dashboard first renders', () => {
+  const html = render(empty);
+  expect(html).toMatch(/<details\b(?=[^>]*\bid="player-map")(?=[^>]*\bopen="")[^>]*>/);
+  expect(html).toContain('Loading Knox Country…');
+});
 
 test.each([
   ['2026-11-20T10:50:26.409136', '2026-11-20 10:50:26'],
@@ -152,7 +159,8 @@ test('groups stale sections by observation time and preserves older character st
     expect(html.match(/role="status"/g)).toHaveLength(1);
     expect(html).toContain(`Player data, Mod IDs · Last observed <time dateTime="${previous}">`);
     expect(html).toContain(`Stats for Alex · Last observed <time dateTime="${earlier}">`);
-    expect(html.match(/<time /g)).toHaveLength(3);
+    const warning = renderToStaticMarkup(createElement(SyncStatus, { data, disconnected }));
+    expect(warning.match(/<time /g)).toHaveLength(3);
   }
   const onlyStatsStale = render({ ...empty, players: { state: 'fresh', at, value: roster } });
   expect(onlyStatsStale).toContain('Some dashboard data is out of date.');
