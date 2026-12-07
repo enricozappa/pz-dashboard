@@ -4,6 +4,8 @@
 
 Build a small, public, read-only dashboard for a Project Zomboid Build 42 server hosted on G-Portal. This is a personal project and a full-stack portfolio piece, not a large monitoring platform.
 
+The README links to the live dashboard and a hosted mock demo. The live server has a small player base, so the demo shows the roster, stats, and map with 20 simulated survivors.
+
 Keep the code understandable, typed, secure within the hosting constraints, and easy to maintain. Prefer working features and small, useful tests over speculative abstractions. Use English for the interface, code and documentation.
 
 ## 2. MVP

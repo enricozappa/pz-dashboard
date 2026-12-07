@@ -1,6 +1,10 @@
 # Project Zomboid server dashboard
 
-A public, read-only dashboard for a Project Zomboid Build 42 server. It shows connected characters, coordinates and zombie kills. **Days survived** shows completed days and includes any remaining whole hours. For example, 96 hours appears as “4 days” and 97 hours as “4 days and 1 hour.” Expand a character’s skills to see those with positive XP under their English in-game names, highest level first. Within each level, skills with more XP appear first. Long tables scroll.
+[Live dashboard](https://pz-dashboard.onrender.com) · [Mock demo](https://pz-dashboard-mock.onrender.com)
+
+NOTE: The live server has a small player base. Explore the mock demo to see the roster, stats, and map with 20 simulated survivors across Knox Country.
+
+This project is a public, read-only dashboard for a Project Zomboid Build 42 server. It shows connected characters, coordinates and zombie kills. **Days survived** shows completed days and includes any remaining whole hours. For example, 96 hours appears as “4 days” and 97 hours as “4 days and 1 hour.” Expand a character’s skills to see those with positive XP under their English in-game names, highest level first. Within each level, skills with more XP appear first. Long tables scroll.
 
 The server panel shows the exact game version when available, when the server became ready, and its uptime at the last successful status observation. World metadata includes the reported build, explored cells and the source date. Mod IDs and Workshop IDs are listed separately.
 
