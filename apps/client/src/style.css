@@ -103,6 +103,7 @@ th:first-child { text-align: left; }
 .map-towns text { font-family: var(--mono); font-weight: 650; paint-order: stroke; stroke: #f8f9ef; stroke-width: 3; stroke-linejoin: round; }
 .map-pin { fill: #a53621; stroke: white; stroke-width: 2; vector-effect: non-scaling-stroke; }
 .stale-pin { fill: #765927; }
+.last-seen-pin { fill: #62676b; }
 .map-focus { fill: none; stroke: #362b20; stroke-width: 1.5; vector-effect: non-scaling-stroke; pointer-events: none; }
 .map-caption { margin-top: .5rem; color: var(--muted); font-size: .88rem; }
 .map-content p button { text-decoration: underline; }

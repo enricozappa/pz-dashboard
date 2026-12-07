@@ -124,7 +124,7 @@ export function Overview({ data, disconnected }: { data: Dashboard; disconnected
         </dl>
       </section>
     </div>
-    <PlayerMap players={players} stale={presenceStale}/>
+    <PlayerMap players={players} lastSeenPlayers={data.lastSeenPlayers} stale={presenceStale}/>
     <section className="panel config" id="mods">
       <h2>Mod configuration</h2>
       <div className="config-lists">

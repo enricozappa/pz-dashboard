@@ -6,7 +6,7 @@ This project is a public, read-only dashboard for a Project Zomboid Build 42 ser
 
 The server panel shows the exact game version when available, when the server became ready, and its uptime at the last successful status observation. World metadata includes the reported build, explored cells and the source date. Mod IDs and Workshop IDs are listed separately.
 
-**Previously seen** lists players by the last time the dashboard observed them connected, with their last known coordinates and stats. Returning players reappear in the connected list and on the map. Visits between syncs can go unobserved, especially while all dashboard tabs are closed.
+**Previously seen** lists players by the last time the dashboard observed them connected, with their last known coordinates and stats. Returning players move back to the connected list. Visits between syncs can go unobserved, especially while all dashboard tabs are closed.
 
 ## Run locally
 
@@ -22,7 +22,7 @@ The default preview has 20 synthetic survivors spread across Knox Country and ne
 
 ## Player map
 
-**Player map** opens by default and shows the latest observed character positions on an isometric ground map of Knox Country. Select its heading to collapse or reopen it. Click or tap a marker to identify a character. When markers overlap, the map lists their names and X/Y coordinates below it. Use **Center on** to follow a character, or choose **Whole map** to see the 12 cities and towns marked at their in-game positions.
+**Player map** opens by default and shows the latest observed character positions on an isometric ground map of Knox Country. Select its heading to collapse or reopen it. Connected players have red markers. Gray markers show last-known positions. Click or tap a gray marker to see the player’s name and last-seen time. When markers overlap, the map lists their names and X/Y coordinates below it. Use **Center on** to follow a character, or choose **Whole map** to see the 12 cities and towns marked at their in-game positions.
 
 Drag with the mouse or one finger to pan. Zoom with the mouse wheel, a two-finger pinch, or the **+** and **−** buttons. On smaller screens, zoom in to reveal town names where the labels are crowded.
 

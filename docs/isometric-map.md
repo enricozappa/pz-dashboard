@@ -6,7 +6,7 @@ The dashboard draws Knox Country's roads, water, railways and building footprint
 
 Run `npm run build` from the repository root. Start one Node service with `npm start` for the mock preview or `npm start -- --live` for the configured game server. Both serve the same prebuilt map from the first startup.
 
-**Player map** opens by default below the two dashboard columns. Select its heading to collapse or reopen it. The browser fetches the static map from the dashboard (877,490 bytes, about 265 kB with gzip) and plots the positions in the current roster. In live mode, markers update as scheduled observations reach the browser. The mock preview places 20 survivors across the 12 towns.
+**Player map** opens by default below the two dashboard columns. Select its heading to collapse or reopen it. The browser fetches the static map from the dashboard (877,490 bytes, about 265 kB with gzip) and plots both the current roster and saved sightings. Gray markers show last-seen positions. Select one to see when the player was last observed, or find the player under **Last seen** in the **Center on** menu. In live mode, markers update as scheduled observations reach the browser. The mock preview places 20 survivors across the 12 towns.
 
 Choose **Whole map** to see the 12 city and town locations. Each dot stays at the game's coordinates as you pan and zoom. Names move around nearby player markers and other labels. On narrow screens, zoom in to reveal names that would otherwise overlap.
 
@@ -76,6 +76,6 @@ The Indie Stone's terms cover non-commercial fan uses, attribution and third-par
 
 ## Accuracy in use
 
-Markers represent the most recent sessions observation. The refresh interval, player movement between observations, missing Z and changes to the world since the base map was made each limit what the map can show. The current roster contract already distinguishes fresh, retained and unavailable data. A fresh empty roster must clear all markers. When a snapshot read fails, retained positions should be labelled with the last observation time. Use only public character names.
+Roster markers represent the most recent sessions observation. Each gray marker uses the coordinates and timestamp of that player’s own latest sighting. The refresh interval, player movement between observations, missing Z and changes to the world since the base map was made each limit what the map can show. The current roster contract already distinguishes fresh, retained and unavailable data. A fresh empty roster clears the connected markers and keeps saved sightings visible. When a snapshot read fails, retained positions should be labelled with the last observation time. Use only public character names.
 
 The control points validate the horizontal map registration against the host's street data. An end-to-end check would have a connected volunteer stand on a recognizable square and compare the next scheduled roster with that location. That on-site check remains open. Future map updates or Workshop overrides need their own geometry and control-point checks.

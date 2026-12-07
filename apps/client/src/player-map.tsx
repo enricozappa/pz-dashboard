@@ -1,7 +1,7 @@
 import { memo, useState, type MouseEvent } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { z } from 'zod';
-import type { Dashboard } from '@pz/shared';
+import type { Dashboard, Roster } from '@pz/shared';
 import geometryUrl from '../knox-country.json?url';
 import { minViewWidth, moveCamera, useMapGestures, type MapCamera } from './map-navigation.ts';
 import { TownLabels } from './town-labels.tsx';
@@ -53,7 +53,9 @@ const MapCell = memo(function MapCell({ cell }: { cell: Geometry['cells'][number
   </g>;
 });
 
-function MapView({ players, stale }: { players: Dashboard['players']; stale: boolean }) {
+type PlayerMapProps = Pick<Dashboard, 'players' | 'lastSeenPlayers'> & { stale: boolean };
+
+function MapView({ players, lastSeenPlayers, stale }: PlayerMapProps) {
   const map = useQuery({ queryKey: ['knox-country-map', geometryUrl], queryFn: loadGeometry, staleTime: Infinity, retry: false });
   const [selection, setSelection] = useState('world');
   const [identifiedIds, setIdentifiedIds] = useState<string[]>([]);
@@ -62,12 +64,18 @@ function MapView({ players, stale }: { players: Dashboard['players']; stale: boo
   const characters = players.value?.characters ?? [];
   // The public API deliberately has no persistent character ID.
   const occurrences = new Map<string, number>();
-  const markers = characters.map(character => {
+  function makeMarker(character: Roster['characters'][number], lastSeenAt?: string) {
     const occurrence = occurrences.get(character.name) ?? 0;
     occurrences.set(character.name, occurrence + 1);
-    return { character, id: JSON.stringify([character.name, occurrence]), ...projectSquareCenter(character.x, character.y) };
-  });
-  const focused = freeView || selection === 'world' ? undefined : markers.find(m => m.id === selection) ?? markers[0];
+    const nameLabel = lastSeenAt ? `${character.name} · Last seen ${new Date(lastSeenAt).toLocaleString()}` : character.name;
+    return { character, lastSeenAt, nameLabel, label: `${nameLabel} · X ${character.x}, Y ${character.y}`,
+      id: JSON.stringify([character.name, occurrence]), ...projectSquareCenter(character.x, character.y) };
+  }
+  const rosterMarkers = characters.map(character => makeMarker(character));
+  const historyMarkers = lastSeenPlayers.map(character => makeMarker(character, character.lastSeenAt));
+  // Draw current positions on top when a last-seen position shares the same square.
+  const markers = [...historyMarkers, ...rosterMarkers];
+  const focused = freeView || selection === 'world' ? undefined : markers.find(m => m.id === selection);
   const view = freeView ?? (focused ? { u: focused.u, v: focused.v, width: followWidth } : map.data?.world);
   const maxWidth = map.data?.world.width;
   const surface = useMapGestures((from, to, scale) => {
@@ -117,9 +125,14 @@ function MapView({ players, stale }: { players: Dashboard['players']; stale: boo
       }}>
         {freeView && <option value="free" disabled>Free view</option>}
         <option value="world">Whole map</option>
-        {markers.map(({ character, id }) => <option key={id} value={id}>
+        {rosterMarkers.map(({ character, id }) => <option key={id} value={id}>
           {character.name} · {character.x}, {character.y}
         </option>)}
+        {historyMarkers.length > 0 && <optgroup label="Last seen">
+          {historyMarkers.map(({ character, id }) => <option key={id} value={id}>
+            {character.name} · Last seen · {character.x}, {character.y}
+          </option>)}
+        </optgroup>}
       </select></label>
       {view && maxWidth && <div className="map-zoom">
         <button type="button" aria-label="Zoom out" disabled={view.width >= maxWidth} onClick={() => zoomBy(2)}>−</button>
@@ -135,8 +148,7 @@ function MapView({ players, stale }: { players: Dashboard['players']; stale: boo
           aria-label={focused ? 'Isometric map centered on ' + focused.character.name : 'Isometric map of Knox Country'}>
           {visibleCells.map(cell => <MapCell key={cell.x + ',' + cell.y} cell={cell}/>)}
           <TownLabels towns={map.data.towns} view={view} players={markers}/>
-          {markers.map(({ id, u, v, character }) => {
-            const label = `${character.name} · X ${character.x}, Y ${character.y}`;
+          {markers.map(({ id, u, v, label, lastSeenAt }) => {
             const visible = Math.abs(u - view.u) <= view.width / 2 && Math.abs(v - view.v) <= height / 2;
             return <g key={id} data-map-marker={id} role="button" tabIndex={visible ? 0 : -1} aria-label={label}
               data-identified={identifiedIds.includes(id) || undefined} onClick={event => identify(event, id)}
@@ -148,7 +160,7 @@ function MapView({ players, stale }: { players: Dashboard['players']; stale: boo
               }}>
               <title>{label}</title>
               <circle className="map-hit" cx={u} cy={v} r={view.width * 0.008}/>
-              <circle className={stale ? 'map-pin stale-pin' : 'map-pin'} cx={u} cy={v} r={view.width * 0.008}/>
+              <circle className={lastSeenAt ? 'map-pin last-seen-pin' : stale ? 'map-pin stale-pin' : 'map-pin'} cx={u} cy={v} r={view.width * 0.008}/>
             </g>;
           })}
           {focused && <circle className="map-focus" cx={focused.u} cy={focused.v} r={view.width * 0.015}/>}
@@ -156,25 +168,26 @@ function MapView({ players, stale }: { players: Dashboard['players']; stale: boo
         {anchor && labelX >= 0 && labelX <= 1 && labelY >= 0 && labelY <= 1 &&
           <output className="map-name-label" data-left={labelX > 0.5} data-above={labelY > 0.5}
             style={{ left: `${labelX * 100}%`, top: `${labelY * 100}%` }}>
-            {anchor.character.name}
+            {anchor.nameLabel}
           </output>}
         {identified.length > 1 && <output className="map-name-list" aria-label="Selected players">
-          {identified.map(({ id, character }) => <span key={id}>{character.name} · X {character.x}, Y {character.y}</span>)}
+          {identified.map(({ id, label }) => <span key={id}>{label}</span>)}
         </output>}
       </div>}
     {geometry && <p id="map-navigation-help" className="map-caption">Click or tap a player marker to see who is there. Drag with the mouse or one finger to pan. Zoom with the mouse wheel, a two-finger pinch, or the + and − buttons. Select a character to follow them again.</p>}
     {view && geometry && !visibleCells.length && <p>No mapped cells in this view.</p>}
-    <p className="map-caption">{players.state === 'unavailable' ? 'Player positions are unavailable.'
+    {historyMarkers.length > 0 && <p className="map-caption">Gray markers show where players were last seen.</p>}
+    <p className="map-caption">{players.state === 'unavailable' ? 'Connected player positions are unavailable.'
       : characters.length === 0 ? (stale ? 'No players at the last observation.' : 'No connected players.')
       : <>{stale ? 'Last observed positions' : 'Observed positions'} · <time dateTime={players.at}>{new Date(players.at).toLocaleString()}</time></>}
     </p>
   </div>;
 }
 
-export function PlayerMap({ players, stale }: { players: Dashboard['players']; stale: boolean }) {
+export function PlayerMap(props: PlayerMapProps) {
   const [open, setOpen] = useState(true);
   return <details id="player-map" className="panel map-panel" open={open} onToggle={event => setOpen(event.currentTarget.open)}>
     <summary>Player map <span>Knox Country · Ground view</span></summary>
-    {open && <MapView players={players} stale={stale}/>}
+    {open && <MapView {...props}/>}
   </details>;
 }

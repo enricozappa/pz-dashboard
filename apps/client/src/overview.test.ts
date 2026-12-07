@@ -5,6 +5,7 @@ import { expect, test } from 'vitest';
 import type { Dashboard, Roster } from '@pz/shared';
 import { Overview } from './overview.tsx';
 import { SyncStatus } from './sync-status.tsx';
+import geometryUrl from '../knox-country.json?url';
 
 const at = '2026-11-25T08:00:00.000Z';
 const unavailable = { state: 'unavailable', value: null, at: null } as const;
@@ -16,9 +17,9 @@ const empty: Dashboard = {
   mods: unavailable, workshopIds: unavailable, world: unavailable
 };
 
-function render(data: Dashboard, disconnected = false) {
+function render(data: Dashboard, disconnected = false, client = new QueryClient()) {
   const props = { data, disconnected };
-  return renderToStaticMarkup(createElement(QueryClientProvider, { client: new QueryClient() },
+  return renderToStaticMarkup(createElement(QueryClientProvider, { client },
     createElement(SyncStatus, props), createElement(Overview, props)));
 }
 
@@ -116,7 +117,7 @@ test('distinguishes confirmed empty sessions from unavailable sessions', () => {
   expect(unknown).not.toContain('role="status"');
 });
 
-test('shows saved sightings alongside an empty roster without adding them to the map selector', () => {
+test('makes saved sightings selectable on the map with zero connected players', () => {
   const html = render({ ...empty, lastSeenPlayers: [{
     name: 'Jamie Reed', x: 7, y: 8, z: null, lastSeenAt: at, stats: unavailable
   }] });
@@ -125,7 +126,28 @@ test('shows saved sightings alongside an empty roster without adding them to the
   expect(html).toContain('Previously seen (1)');
   expect(html).toContain('<h3>Jamie Reed</h3>');
   expect(html).toContain(`Last seen <time dateTime="${at}">`);
-  expect(html.split('id="player-map"')[1]).not.toContain('Jamie Reed');
+  expect(html).toContain('Jamie Reed · Last seen · 7, 8</option>');
+});
+
+test('draws saved sightings below roster markers and preserves their own time and styling', () => {
+  const client = new QueryClient();
+  client.setQueryData(['knox-country-map', geometryUrl], {
+    geometry: { cells: [], cellSize: 300 }, world: { u: 0, v: 0, width: 100 }, towns: []
+  });
+  const player = { name: 'Jamie', x: 7, y: 8, z: null, stats: unavailable };
+  const lastSeenAt = '2026-11-24T11:15:00.000Z';
+  const lastSeenPlayers = [{ ...player, lastSeenAt }];
+  const data: Dashboard = { ...empty, lastSeenPlayers, players: { state: 'fresh', at, value: { count: 1, characters: [player] } } };
+  for (const disconnected of [false, true]) {
+    const map = render(data, disconnected, client).split('id="player-map"')[1];
+    expect(map).toContain(`Jamie · Last seen ${new Date(lastSeenAt).toLocaleString()} · X 7, Y 8`);
+    const pins = [...map.matchAll(/class="(map-pin[^"]*)" cx="-1" cy="8"/g)].map(match => match[1]);
+    expect(pins).toEqual(['map-pin last-seen-pin', disconnected ? 'map-pin stale-pin' : 'map-pin']);
+    expect(new Set([...map.matchAll(/data-map-marker="([^"]+)"/g)].map(match => match[1])).size).toBe(2);
+  }
+  const historyOnly = render({ ...data, players: unavailable }, false, client);
+  expect(historyOnly).toContain('class="map-pin last-seen-pin"');
+  expect(historyOnly).toContain('Connected player positions are unavailable.');
 });
 
 test('labels retained membership as last observed for both upstream and HTTP failures', () => {

@@ -15,7 +15,7 @@ The responsive dashboard shows the following observations.
 - Server status and the exact game version, if verified.
 - Number and character names of all currently connected players on the cooperative PvE server.
 - The player list opens expanded. Long rosters scroll within the panel, and selecting its heading collapses the list while keeping the observed count visible.
-- Show previously seen players below the connected roster, most recently seen first. Keep their latest confirmed coordinates, public name, gameplay stats and sighting time. A successful sessions observation updates returning players. A failed or skipped read preserves membership and timestamps. The connected count and map use the sessions roster alone.
+- Show previously seen players below the connected roster, most recently seen first. Keep their latest confirmed coordinates, public name, gameplay stats and sighting time. A successful sessions observation updates returning players. A failed or skipped read preserves membership and timestamps. Only the sessions roster contributes to the connected count.
 - Player coordinates (X/Y, and Z if available).
 - An interactive isometric ground map of Knox Country with player markers at the centers of their reported X/Y squares and labels for 12 cities and towns.
 - Zombie kills and **Days survived** for connected characters. The API preserves the mod’s fractional `hoursSurvived`. The dashboard rounds down to whole hours, displays completed 24-hour days and appends the remaining hours only when at least one remains. For example, 96.9 hours appears as “4 days” and 97 hours as “4 days and 1 hour.” Zombie kills, day counts and whole skill XP use plain digits through `99999` and commas from `100,000` upward.
@@ -51,9 +51,9 @@ Run `npm ci --include=dev`, `npm run build` and `npm start` from the repository 
 
 ### Player map
 
-One Express process serves the built client, API and map in both mock (`npm start`) and live (`npm start -- --live`) mode. Each build packages `apps/client/knox-country.json`, generated offline from the game files. **Player map** starts expanded with **Whole map** selected when the dashboard first displays a snapshot and fetches the map asset from Express. Users can collapse or reopen it with its heading. The browser updates markers from the cached roster. The mock survivors occupy fixed road and building squares across all 12 towns.
+One Express process serves the built client, API and map in both mock (`npm start`) and live (`npm start -- --live`) mode. Each build packages `apps/client/knox-country.json`, generated offline from the game files. **Player map** starts expanded with **Whole map** selected when the dashboard first displays a snapshot and fetches the map asset from Express. Users can collapse or reopen it with its heading. The browser updates markers from the cached roster and saved sightings. Gray markers show last-seen positions, including when the roster is empty or unavailable. Connected players keep their red markers and retained roster positions keep their stale styling. The mock survivors occupy fixed road and building squares across all 12 towns.
 
-Clicking or tapping a player marker shows the character's public name beside it. If the pointer hits multiple markers, their names and X/Y coordinates appear below the map. Keyboard users can focus a visible marker and press Enter or Space to identify the character.
+Clicking or tapping a marker shows the character's public name and, for saved sightings, the last-seen time. Both groups are available in **Center on**. If the pointer hits multiple markers, their names and X/Y coordinates appear below the map. Keyboard users can focus a visible marker and press Enter or Space to identify the character.
 
 Drag with the mouse or one finger to pan. Using the mouse wheel or a two-finger pinch keeps the point under the cursor or between the fingers fixed while zooming. These gestures switch to **Free view**, which stays in place as the roster updates. Use **Center on** to follow a character again or select **Whole map**. The zoom buttons work in every view.
 
