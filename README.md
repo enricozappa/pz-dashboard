@@ -69,9 +69,9 @@ npm start -- --live
 
 ### Keeping player history
 
-Live mode saves one record per player in `data/last-seen.json`, with no expiry. Set `PLAYER_HISTORY_DIR` to a private, backed-up directory on durable storage. The local mock keeps its records in memory.
+Live mode keeps one last-seen record per player on the Project Zomboid server. The dashboard uses its existing FTP connection to alternate between `Lua/pz-dashboard-last-seen-a.json` and `Lua/pz-dashboard-last-seen-b.json`. It reads each upload back before switching copies. On startup it loads the newest valid copy, so history survives Render restarts and redeploys without a persistent disk. Mock mode keeps history in memory.
 
-On Render, attach a persistent disk at `/var/data` and set `PLAYER_HISTORY_DIR=/var/data` on the live service. Render offers disks on paid services. Its default filesystem loses local files on restarts and redeploys. [Render persistent disks](https://render.com/docs/disks)
+Give the dashboard FTP account permission to list `Lua/` and read and write both files. Include both in your game-server backups before a wipe or reinstall. If you have history from the earlier local-file version, stop the dashboard and copy `last-seen.json` to the A path before the first live run, provided both remote paths are unused.
 
 ## Development
 

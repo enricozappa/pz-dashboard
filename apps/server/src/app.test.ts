@@ -52,7 +52,7 @@ test('serves the live startup snapshot immediately and gates later syncs on visi
   const startup = new Promise<ReturnType<typeof mockSource>>(resolve => { finishStartup = resolve; });
   const load = vi.fn(async () => mockSource()).mockReturnValueOnce(startup);
   const intervalMs = 60_000;
-  const stop = startRefresh('live', intervalMs, load, store.update, hasViewers, publishSchedule);
+  const stop = startRefresh('live', intervalMs, async () => store.update(await load()), () => store.update({}), hasViewers, publishSchedule);
   const first = new AbortController();
   const second = new AbortController();
   try {

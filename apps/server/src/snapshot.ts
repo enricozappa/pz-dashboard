@@ -58,7 +58,6 @@ function publicLabel(text: string, accounts: Set<string>) {
 
 // Later observations can reveal that a previously public label is a private alias.
 function redactCharacter<T extends Roster['characters'][number]>(character: T, accounts: Set<string>): T {
-  if (!accounts.size) return character;
   const name = publicLabel(character.name, accounts) ?? 'Unknown character';
   const stats = character.stats;
   if (stats.value) {
@@ -74,7 +73,7 @@ export function createSnapshotStore(mode: Dashboard['mode'], history = openPlaye
   let snapshot: Dashboard | undefined;
   let connected = new Set<string>();
 
-  function update(sources: Sources, at = new Date().toISOString()) {
+  function observePlayers(sources: Sources, at = new Date().toISOString()) {
     const sessions = sessionsSchema.safeParse(sources.sessions).data?.response;
     const stats = statsSchema.safeParse(sources.playerstats).data?.response;
     let roster: Roster | undefined;
@@ -120,6 +119,11 @@ export function createSnapshotStore(mode: Dashboard['mode'], history = openPlaye
       }
       roster = { count: sessions.playerCount, characters };
     }
+    if (historyChanged) history.markChanged();
+    return { at, accounts, roster };
+  }
+
+  function publish(sources: Sources, { at, accounts, roster }: ReturnType<typeof observePlayers>) {
     const status = statusSchema.safeParse(sources.status).data;
     const server = observed<'online'>(status ? 'online' : undefined, at, snapshot?.server);
     const restart = sources.restartMs;
@@ -151,9 +155,10 @@ export function createSnapshotStore(mode: Dashboard['mode'], history = openPlaye
         gameVersion, lastRestartAt, uptimeSeconds
       });
     }
-    history.save(historyChanged);
     return snapshot;
   }
-  if (history.entries.size) update({});
-  return { read: () => snapshot, update };
+  function update(sources: Sources, at?: string) {
+    return publish(sources, observePlayers(sources, at));
+  }
+  return { read: () => snapshot, update, observePlayers, publish, history };
 }

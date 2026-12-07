@@ -2,9 +2,8 @@ import { z } from 'zod';
 import { createApp } from './app.ts';
 import { loadProjectEnv, readRefreshSettings } from './config/env.ts';
 import { ftpsOptions } from './config/ftps.ts';
-import { createLiveSource } from './live.ts';
+import { createLiveRefresh } from './live.ts';
 import { mockSource } from './mock.ts';
-import { openPlayerHistory } from './player-history.ts';
 import { startRefresh } from './refresh.ts';
 import { createSnapshotStore } from './snapshot.ts';
 
@@ -15,15 +14,15 @@ function main() {
   const env = loadProjectEnv();
   const mode = live ? 'live' : 'mock';
   const { BROWSER_REFRESH_SECONDS, BACKEND_REFRESH_SECONDS } = readRefreshSettings(env, mode);
-  const load = live ? createLiveSource(ftpsOptions(env)) : mockSource;
-  const store = createSnapshotStore(mode, openPlayerHistory(live ? env.PLAYER_HISTORY_DIR || 'data' : undefined));
+  const store = createSnapshotStore(mode);
+  const sync = live ? createLiveRefresh(ftpsOptions(env), store) : () => store.update(mockSource());
   if (!live) store.update(mockSource());
   const port = z.coerce.number().int().min(1).max(65535).parse(env.PORT ?? 3000);
   const { app, hasViewers, closeViewers, publishSchedule } = createApp(store.read, BROWSER_REFRESH_SECONDS);
   const server = app.listen(port);
   server.once('listening', () => {
     console.log(`Dashboard listening on port ${port} (${mode}).`);
-    const stop = startRefresh(mode, BACKEND_REFRESH_SECONDS * 1000, load, store.update, hasViewers, publishSchedule);
+    const stop = startRefresh(mode, BACKEND_REFRESH_SECONDS * 1000, sync, () => store.update({}), hasViewers, publishSchedule);
     server.once('close', stop);
   });
   for (const signal of ['SIGTERM', 'SIGINT'] as const) {

@@ -4,6 +4,7 @@ import { createBatchReader } from './queue.ts';
 import { logEvent } from './log.ts';
 import { readFile, readLogHeader } from './transfer.ts';
 import { readyMarkerSchema, startupVersion, type Sources } from './sources.ts';
+import type { createSnapshotStore } from './snapshot.ts';
 
 function failureCode(error: unknown) {
   if (error instanceof SyntaxError) return 'invalid JSON';
@@ -24,32 +25,42 @@ async function readOptional<T>(source: string, read: () => Promise<T>) {
   }
 }
 
-export function createLiveSource(options: AccessOptions) {
+export function createLiveRefresh(options: AccessOptions, store: ReturnType<typeof createSnapshotStore>) {
   const readBatch = createBatchReader();
   let versionForBoot: { restartMs: number; version: string } | undefined;
   const transport = options.secure ? 'explicit FTPS' : 'plain FTP';
-  return async (): Promise<Sources> => {
-    const client = new Client(5000);
+  return async () => {
+    const client = new Client(5000, { maxListingBytes: 1024 * 1024 });
     const deadline = setTimeout(() => client.close(), 45_000);
     const result: Sources = {};
     const read = (path: string, limit?: number) => readFile(client, path, limit);
+    const upload = async (path: string, text: string) => { await client.uploadFrom(Readable.from([text]), path); };
+    const historyFiles = { read, upload, list: () => client.list('Lua') };
+    let players: ReturnType<typeof store.observePlayers> | undefined;
     let stage = 'connection or login';
     try {
       logEvent(`Connecting to the game server (${transport}).`);
       await client.access(options);
       stage = 'data protection setup';
       if (options.secure) await client.send('PROT P');
+      await readOptional('player history', () => store.history.restore(historyFiles));
+      if (!store.read() && store.history.entries.size) store.update({});
       result.ini = await readOptional('server configuration', () => read('Server/servertest.ini'));
       result.metadata = await readOptional('world metadata', async () => JSON.parse(await read('gportal_zomboid_savemeta.json')) as unknown);
       stage = 'mod queue';
       await readOptional('mod queue', () => readBatch({
-        read,
-        async upload(path, text) { await client.uploadFrom(Readable.from([text]), path); },
+        read, upload,
         async remove(path) { await client.remove(path); }
       }, result));
       stage = 'server startup metadata';
       const marker = await readOptional('server ready marker', async () =>
         readyMarkerSchema.parse(JSON.parse(await read('Lua/jsonapi-resp-init.json', 1024))));
+      players = store.observePlayers(result);
+      try {
+        await store.history.persist(historyFiles);
+      } catch (error) {
+        logEvent(`FTP player history save incomplete (${failureCode(error)}). The next sync will retry.`, 'warn');
+      }
       if (marker) {
         result.restartMs = marker.timestamp;
         if (versionForBoot?.restartMs !== marker.timestamp) {
@@ -65,6 +76,6 @@ export function createLiveSource(options: AccessOptions) {
       clearTimeout(deadline);
       client.close();
     }
-    return result;
+    return players ? store.publish(result, players) : store.update(result);
   };
 }

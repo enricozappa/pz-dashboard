@@ -26,7 +26,7 @@ test('a failed live startup sync retries only on a later tick with a viewer', as
   const load = vi.fn().mockReturnValueOnce(startup).mockResolvedValue({ ini: 'Mods=Demo' });
   const schedule = vi.fn();
   let visible = false;
-  const stop = startRefresh('live', 1000, load, store.update, () => visible, schedule);
+  const stop = startRefresh('live', 1000, async () => store.update(await load()), () => store.update({}), () => visible, schedule);
   try {
     visible = true;
     await vi.advanceTimersByTimeAsync(1000);
@@ -60,7 +60,7 @@ test('waits for the timer, skips overlapping refreshes and recovers on a later t
   const schedule = vi.fn();
   const intervalMs = 17_000;
   const initialTick = Date.now() + intervalMs;
-  const stop = startRefresh('mock', intervalMs, load, update, () => true, schedule);
+  const stop = startRefresh('mock', intervalMs, async () => update(await load()), () => update({}), () => true, schedule);
   try {
     expect(load).not.toHaveBeenCalled();
     expect(schedule).toHaveBeenLastCalledWith(initialTick, false);

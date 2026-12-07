@@ -1,12 +1,11 @@
 import { formatCountdown, type Dashboard } from '@pz/shared';
 import { logEvent } from './log.ts';
-import type { Sources } from './sources.ts';
 
 export function startRefresh(
   mode: Dashboard['mode'],
   intervalMs: number,
-  load: () => Sources | Promise<Sources>,
-  update: (data: Sources) => Dashboard | undefined,
+  sync: () => Dashboard | undefined | Promise<Dashboard | undefined>,
+  markStale: () => Dashboard | undefined,
   hasViewers: () => boolean,
   publishSchedule: (nextTick: number, syncing: boolean) => void
 ) {
@@ -35,7 +34,7 @@ export function startRefresh(
     }
     if (!shouldSync) {
       if (!idle) {
-        update({}); // A missed tick makes the previous observations stale.
+        markStale();
         logEvent('Scheduled sync paused. No dashboard viewers.');
         idle = true;
       }
@@ -47,10 +46,10 @@ export function startRefresh(
     logEvent(`Dashboard sync started (${trigger}).`);
     let snapshot: Dashboard | undefined;
     try {
-      snapshot = update(await load());
+      snapshot = await sync();
     } catch {
       logEvent('Dashboard refresh incomplete.', 'warn');
-      snapshot = update({});
+      snapshot = markStale();
     } finally {
       running = false;
       if (!stopped) publishSchedule(nextTick, false);
