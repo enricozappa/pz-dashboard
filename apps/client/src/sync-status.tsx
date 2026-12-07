@@ -24,6 +24,9 @@ export function SyncStatus({ data, disconnected }: { data: Dashboard; disconnect
     staleByTime.set(section.at, labels);
   }
 
+  if (data.lastSeenPlayers.length && observations.every(([, section]) => section.state === 'unavailable')) {
+    return <p className="notice" role="status">Showing saved player history. Latest sighting <LocalTime at={data.lastSeenPlayers[0].lastSeenAt}/>.</p>;
+  }
   const lastSync = <p className="sync-time">Last successful sync <LocalTime at={data.lastSyncedAt}/></p>;
   if (!allCached && staleByTime.size === 0) return lastSync;
   return <div className="notice" role="status">

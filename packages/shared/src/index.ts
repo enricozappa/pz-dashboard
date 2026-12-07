@@ -36,16 +36,17 @@ const statsSchema = z.object({
 });
 export type Stats = z.infer<typeof statsSchema>;
 
-const rosterSchema = z.object({
-  count,
-  characters: z.array(z.object({
-    name: z.string().min(1),
-    x: z.int(),
-    y: z.int(),
-    z: z.int().nullable(),
-    stats: observation(statsSchema)
-  }))
+const characterSchema = z.object({
+  name: z.string().min(1),
+  x: z.int(),
+  y: z.int(),
+  z: z.int().nullable(),
+  stats: observation(statsSchema)
 });
+export const lastSeenPlayerSchema = characterSchema.extend({ lastSeenAt: z.iso.datetime() });
+export type LastSeenPlayer = z.infer<typeof lastSeenPlayerSchema>;
+
+const rosterSchema = z.object({ count, characters: z.array(characterSchema) });
 export type Roster = z.infer<typeof rosterSchema>;
 
 const worldSchema = z.object({
@@ -63,6 +64,7 @@ export const dashboardSchema = z.object({
   lastRestartAt: observation(z.iso.datetime()),
   uptimeSeconds: observation(count),
   players: observation(rosterSchema),
+  lastSeenPlayers: z.array(lastSeenPlayerSchema).default([]),
   mods: observation(z.array(z.string())),
   workshopIds: observation(z.array(z.string())),
   world: observation(worldSchema)

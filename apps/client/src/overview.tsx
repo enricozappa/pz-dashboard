@@ -30,7 +30,7 @@ function formatSurvivalTime(totalHours: number) {
   return `${dayLabel} and ${hours} ${hours === 1 ? 'hour' : 'hours'}`;
 }
 
-function Character({ character }: { character: Roster['characters'][number] }) {
+function Character({ character, lastSeenAt }: { character: Roster['characters'][number]; lastSeenAt?: string }) {
   const stats = character.stats.value;
   const skills = stats?.skills
     .filter(skill => skill.xp > 0)
@@ -39,6 +39,7 @@ function Character({ character }: { character: Roster['characters'][number] }) {
     <div className="character-head">
       <img className="survivor-avatar" src={survivorAvatar} alt=""/>
       <div><h3>{character.name}</h3>
+        {lastSeenAt && <p className="secondary">Last seen <time dateTime={lastSeenAt}>{new Date(lastSeenAt).toLocaleString()}</time></p>}
         <p className="coordinates">X {character.x} <span>/</span> Y {character.y}
           {character.z !== null && <> <span>/</span> Z {character.z}</>}
         </p>
@@ -48,6 +49,8 @@ function Character({ character }: { character: Roster['characters'][number] }) {
       <div><dt>Zombie kills</dt><dd>{stats ? formatWholeStat(stats.zombieKills) : 'Unavailable'}</dd></div>
       <div><dt>Days survived</dt><dd>{stats ? formatSurvivalTime(stats.hoursSurvived) : 'Unavailable'}</dd></div>
     </dl>
+    {lastSeenAt && character.stats.at && character.stats.at !== lastSeenAt &&
+      <p className="secondary">Stats last observed <time dateTime={character.stats.at}>{new Date(character.stats.at).toLocaleString()}</time></p>}
     {skills ? <details>
       <summary>Relevant skills <span>({skills.length})</span></summary>
       {skills.length ? <div className="skill-list" role="region" aria-label={`Relevant skills for ${character.name}`} tabIndex={0}>
@@ -92,15 +95,19 @@ export function Overview({ data, disconnected }: { data: Dashboard; disconnected
     </dl>
     <div className="columns">
       <details className="panel roster-panel" id="players" open>
-        <summary><h2>{presenceStale ? 'Last observed connected players' : 'Connected players'}
-          {roster && <span> ({roster.count})</span>}
-        </h2></summary>
-        {!roster ? <p className="secondary">Player information is unavailable.</p>
+        <summary><h2>Players{roster && <span> ({roster.count} {presenceStale ? 'last observed connected' : 'connected'})</span>}</h2></summary>
+        <div className="player-list" role="region" aria-label="Player list" tabIndex={0}>
+          <h3 className="roster-group">{presenceStale ? 'Last observed connected players' : 'Connected players'}</h3>
+          {!roster ? <p className="secondary">Player information is unavailable.</p>
           : roster.count === 0 ? <p className="secondary">{presenceStale ? 'No players were connected at the last observation.' : 'No players are connected.'}</p>
-          : <div className="player-list" role="region" aria-label="Player list" tabIndex={0}>
-              {roster.characters.map((character, index) => <Character key={JSON.stringify([character.name, index])}
-                character={character}/>)}
-            </div>}
+          : roster.characters.map((character, index) => <Character key={JSON.stringify([character.name, index])}
+              character={character}/>)}
+          {data.lastSeenPlayers.length > 0 && <>
+            <h3 className="roster-group">Previously seen ({data.lastSeenPlayers.length})</h3>
+            {data.lastSeenPlayers.map((player, index) => <Character key={JSON.stringify([player.name, index])}
+              character={player} lastSeenAt={player.lastSeenAt}/>)}
+          </>}
+        </div>
       </details>
       <section className="panel" id="world">
         <h2>Server &amp; world</h2>

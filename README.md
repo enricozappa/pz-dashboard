@@ -1,12 +1,12 @@
 # Project Zomboid server dashboard
 
-[Live dashboard](https://pz-dashboard.onrender.com) · [Mock demo](https://pz-dashboard-mock.onrender.com)
-
-NOTE: The live server has a small player base. Explore the mock demo to see the roster, stats, and map with 20 simulated survivors across Knox Country.
+[Live dashboard](https://pz-dashboard.onrender.com)
 
 This project is a public, read-only dashboard for a Project Zomboid Build 42 server. It shows connected characters, coordinates and zombie kills. **Days survived** shows completed days and includes any remaining whole hours. For example, 96 hours appears as “4 days” and 97 hours as “4 days and 1 hour.” Expand a character’s skills to see those with positive XP under their English in-game names, highest level first. Within each level, skills with more XP appear first. Long tables scroll.
 
 The server panel shows the exact game version when available, when the server became ready, and its uptime at the last successful status observation. World metadata includes the reported build, explored cells and the source date. Mod IDs and Workshop IDs are listed separately.
+
+**Previously seen** lists players by the last time the dashboard observed them connected, with their last known coordinates and stats. Returning players reappear in the connected list and on the map. Visits between syncs can go unobserved, especially while all dashboard tabs are closed.
 
 ## Run locally
 
@@ -66,6 +66,12 @@ npm start -- --live
 
 - **Port** defaults to `3000`. Set `PORT` to override it.
 - **Health check** uses `GET /api/v1/health` for the dashboard process. Read `GET /api/v1/dashboard` for game observations. It returns HTTP 503 until the first usable snapshot. The Node console reports sync results and FTP errors.
+
+### Keeping player history
+
+Live mode saves one record per player in `data/last-seen.json`, with no expiry. Set `PLAYER_HISTORY_DIR` to a private, backed-up directory on durable storage. The local mock keeps its records in memory.
+
+On Render, attach a persistent disk at `/var/data` and set `PLAYER_HISTORY_DIR=/var/data` on the live service. Render offers disks on paid services. Its default filesystem loses local files on restarts and redeploys. [Render persistent disks](https://render.com/docs/disks)
 
 ## Development
 

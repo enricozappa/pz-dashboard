@@ -4,6 +4,7 @@ import { loadProjectEnv, readRefreshSettings } from './config/env.ts';
 import { ftpsOptions } from './config/ftps.ts';
 import { createLiveSource } from './live.ts';
 import { mockSource } from './mock.ts';
+import { openPlayerHistory } from './player-history.ts';
 import { startRefresh } from './refresh.ts';
 import { createSnapshotStore } from './snapshot.ts';
 
@@ -15,7 +16,7 @@ function main() {
   const mode = live ? 'live' : 'mock';
   const { BROWSER_REFRESH_SECONDS, BACKEND_REFRESH_SECONDS } = readRefreshSettings(env, mode);
   const load = live ? createLiveSource(ftpsOptions(env)) : mockSource;
-  const store = createSnapshotStore(mode);
+  const store = createSnapshotStore(mode, openPlayerHistory(live ? env.PLAYER_HISTORY_DIR || 'data' : undefined));
   if (!live) store.update(mockSource());
   const port = z.coerce.number().int().min(1).max(65535).parse(env.PORT ?? 3000);
   const { app, hasViewers, closeViewers, publishSchedule } = createApp(store.read, BROWSER_REFRESH_SECONDS);

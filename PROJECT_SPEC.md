@@ -4,7 +4,7 @@
 
 Build a small, public, read-only dashboard for a Project Zomboid Build 42 server hosted on G-Portal. This is a personal project and a full-stack portfolio piece, not a large monitoring platform.
 
-The README links to the live dashboard and a hosted mock demo. The live server has a small player base, so the demo shows the roster, stats, and map with 20 simulated survivors.
+The README links to the public live dashboard. The local preview uses synthetic players.
 
 Keep the code understandable, typed, secure within the hosting constraints, and easy to maintain. Prefer working features and small, useful tests over speculative abstractions. Use English for the interface, code and documentation.
 
@@ -15,6 +15,7 @@ The responsive dashboard shows the following observations.
 - Server status and the exact game version, if verified.
 - Number and character names of all currently connected players on the cooperative PvE server.
 - The player list opens expanded. Long rosters scroll within the panel, and selecting its heading collapses the list while keeping the observed count visible.
+- Show previously seen players below the connected roster, most recently seen first. Keep their latest confirmed coordinates, public name, gameplay stats and sighting time. A successful sessions observation updates returning players. A failed or skipped read preserves membership and timestamps. The connected count and map use the sessions roster alone.
 - Player coordinates (X/Y, and Z if available).
 - An interactive isometric ground map of Knox Country with player markers at the centers of their reported X/Y squares and labels for 12 cities and towns.
 - Zombie kills and **Days survived** for connected characters. The API preserves the mod’s fractional `hoursSurvived`. The dashboard rounds down to whole hours, displays completed 24-hour days and appends the remaining hours only when at least one remains. For example, 96.9 hours appears as “4 days” and 97 hours as “4 days and 1 hour.” Zombie kills, day counts and whole skill XP use plain digits through `99999` and commas from `100,000` upward.
@@ -30,7 +31,7 @@ Missing or unverified information must not block the rest of the dashboard. Show
 
 Show a single warning with the last successful sync time when the dashboard displays cached observations after a failed or skipped refresh. If only some data is stale, or some observations predate that sync, group the affected data by its actual retrieval time in the same warning.
 
-Authentication, a database, historical statistics, offline-player tracking and administrative features are outside the scope of this release.
+Authentication, a database, time-series statistics and administrative features are outside the scope of this release.
 
 ## 3. Stack and repository
 
@@ -78,6 +79,7 @@ flowchart LR
 - Each visible tab holds a same-origin server-sent events connection to `GET /api/v1/dashboard/watch`. Hidden or closed tabs release it. The backend tracks open connections in memory. Opening, reloading or reconnecting a tab preserves the timer's schedule.
 - The stream emits a `schedule` event with `remainingMs` and `syncing` on connection and when startup or scheduled syncs begin and end. The dashboard counts down locally, shows when a sync is in progress, and reads the cached result on completion. The Node terminal displays a one-second countdown in place. Redirected logs report the remaining time once per minute.
 - Store the latest validated results in ordinary in-memory state. No cache library, per-field TTL or HTTP-triggered refresh is needed.
+- In live mode, atomically replace a private JSON file with one latest sighting per account. Store private digests for account and character matching and sanitized gameplay data. Keep the digests out of public responses. Restore sightings as historical entries at startup until fresh sessions establish membership. The sighting time is the retrieval time of the last successful sessions observation containing that player. Visits between syncs can go unobserved.
 - Preserve successful sections if another source fails. On failure or a tick skipped for lack of viewers, retain prior observations as stale with their original retrieval times. A returning viewer can read this cached snapshot while waiting for the next scheduled sync.
 - Log startup and scheduled syncs, pauses for lack of viewers, elapsed time and section freshness in the Node terminal with UTC timestamps. In live mode, log FTP connection attempts, batch submissions and skipped or unresolved batches. Keep player data, credentials and raw upstream messages out of logs.
 - Express exposes `GET /api/v1/dashboard` (the snapshot) and `GET /api/v1/health` (local application health only). HTTP requests never initiate FTP operations. Return a usable partial snapshot with 200, or a sanitized 503 if none exists.
@@ -119,6 +121,8 @@ Last server restart means the time the game became ready. Calculate uptime in wh
 
 ## 6. Security and configuration
 
+Set `PLAYER_HISTORY_DIR` to a private directory on durable storage (default `data` at the repository root). Back up `last-seen.json` to retain sightings indefinitely. The live Render service needs a persistent disk, for example mounted at `/var/data` with that directory configured. Mock runs keep history in memory. [Render persistent disks](https://render.com/docs/disks)
+
 The backend reads both refresh intervals from the root `.env` at startup in mock and live mode. Use positive whole seconds. Mock mode defaults to a 10-second backend interval and a 5-second browser interval. Live mode defaults to 60 and 30 seconds, respectively. Each setting can be overridden independently. Restart the backend to apply changes to either timer. The browser receives its interval at runtime and can use the same client build.
 
 G-Portal support confirmed FTP only. The maintainer accepts the transport risk for this project. Use the existing backend-only root `.env` configuration (`FTPS_HOST`, `FTPS_PORT`, `FTPS_USER`, `FTPS_PASSWORD`, `FTPS_TLS_MODE`). Restart the backend after changing it. Set `FTPS_TLS_MODE=none` explicitly for the current host. For hosts that support explicit FTPS, `FTPS_TLS_MODE=explicit` enables certificate verification and protected data transfers. An unsuccessful TLS negotiation must never trigger a downgrade.
@@ -150,4 +154,4 @@ Proceed autonomously with local implementation, ordinary offline tests and use o
 ## 9. Later
 
 - Compare a connected player's marker with a recognizable in-game square to complement the existing street and fixture checks. [Map accuracy checks](docs/isometric-map.md#accuracy-in-use)
-- Historical statistics and persistence only if an actual need arises.
+- Historical trend reporting only if an actual need arises.

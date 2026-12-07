@@ -94,7 +94,7 @@ test('matches same-named characters by account and drops offline stats and ident
   expect(JSON.stringify(snapshot)).not.toMatch(/example-account|second-account|offline-account|Offline Character|PrivateSteamName/);
 });
 
-test('keeps matching previous stats on a failed stats read and drops them when membership changes', () => {
+test('keeps previously matched stats with their original time when a returning character has no stats response', () => {
   const state = store();
   state.update({ sessions, playerstats: stats }, first);
   state.update({ sessions }, second);
@@ -103,7 +103,7 @@ test('keeps matching previous stats on a failed stats read and drops them when m
   state.update({ sessions: { ...sessions, response: { playerCount: 0, players: [] } }, playerstats: stats });
   expect(state.read()?.players).toMatchObject({ state: 'fresh', value: { count: 0, characters: [] } });
   state.update({ sessions });
-  expect(state.read()?.players.value?.characters[0].stats.state).toBe('unavailable');
+  expect(state.read()?.players.value?.characters[0].stats).toMatchObject({ state: 'stale', at: first });
 });
 
 test('preserves timestamps and labels the last observed roster stale after a failed refresh', () => {

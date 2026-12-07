@@ -12,6 +12,7 @@ const empty: Dashboard = {
   mode: 'mock', lastSyncedAt: at, gameVersion: unavailable, lastRestartAt: unavailable, uptimeSeconds: unavailable,
   server: { state: 'fresh', value: 'online', at },
   players: { state: 'fresh', at, value: { count: 0, characters: [] } },
+  lastSeenPlayers: [],
   mods: unavailable, workshopIds: unavailable, world: unavailable
 };
 
@@ -115,6 +116,18 @@ test('distinguishes confirmed empty sessions from unavailable sessions', () => {
   expect(unknown).not.toContain('role="status"');
 });
 
+test('shows saved sightings alongside an empty roster without adding them to the map selector', () => {
+  const html = render({ ...empty, lastSeenPlayers: [{
+    name: 'Jamie Reed', x: 7, y: 8, z: null, lastSeenAt: at, stats: unavailable
+  }] });
+  expect(html).toMatch(/<dt>Connected players<\/dt><dd[^>]*>0<\/dd>/);
+  expect(html).toContain('No players are connected.');
+  expect(html).toContain('Previously seen (1)');
+  expect(html).toContain('<h3>Jamie Reed</h3>');
+  expect(html).toContain(`Last seen <time dateTime="${at}">`);
+  expect(html.split('id="player-map"')[1]).not.toContain('Jamie Reed');
+});
+
 test('labels retained membership as last observed for both upstream and HTTP failures', () => {
   const lastRoster: Dashboard['players'] = { state: 'stale', at, value: { count: 1, characters: [
     { name: 'Unknown character', x: 10, y: 20, z: null, stats: unavailable }
@@ -167,5 +180,5 @@ test('groups stale sections by observation time and preserves older character st
   const onlyStatsStale = render({ ...empty, players: { state: 'fresh', at, value: roster } });
   expect(onlyStatsStale).toContain('Some dashboard data is out of date.');
   expect(onlyStatsStale).toContain(`Stats for Alex · Last observed <time dateTime="${earlier}">`);
-  expect(onlyStatsStale).toContain('<summary><h2>Connected players<span> (1)</span></h2></summary>');
+  expect(onlyStatsStale).toContain('<summary><h2>Players<span> (1 connected)</span></h2></summary>');
 });

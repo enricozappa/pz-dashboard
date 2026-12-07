@@ -73,6 +73,8 @@ th:first-child { text-align: left; }
 .roster-panel > summary span { color: var(--muted); }
 .roster-panel > :not(summary) { margin-top: 1rem; }
 .player-list { max-height: min(24rem, 48svh); overflow-y: auto; padding-inline: .3rem; }
+.roster-group { font-size: .95rem; padding-block: .4rem; }
+.roster-group:not(:first-child) { margin-top: 1.25rem; }
 .map-panel > summary span { display: inline-block; margin-left: .5rem; color: var(--muted); }
 .map-content { margin-top: 1rem; }
 .map-controls, .map-controls label, .map-zoom { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }

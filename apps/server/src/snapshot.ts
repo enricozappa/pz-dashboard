@@ -1,6 +1,8 @@
+import { createHash } from 'node:crypto';
 import { dashboardSchema, type Dashboard, type Observation, type Roster, type Stats } from '@pz/shared';
 import { z } from 'zod';
 import { configuredList, reportedWorld, sessionsSchema, statsSchema, statusSchema, type Sources } from './sources.ts';
+import { openPlayerHistory } from './player-history.ts';
 
 function observed<T>(value: T | undefined, at: string, previous?: Observation<T>): Observation<T> {
   if (value !== undefined) return { state: 'fresh', at, value };
@@ -10,6 +12,10 @@ function observed<T>(value: T | undefined, at: string, previous?: Observation<T>
 
 function identityKey(row: { username: string; name: string }) {
   return JSON.stringify([row.username, row.name]);
+}
+
+function digest(value: string) {
+  return createHash('sha256').update(value).digest('hex');
 }
 
 const playerRows = z.object({ response: z.object({ players: z.array(z.unknown()) }) });
@@ -50,26 +56,52 @@ function publicLabel(text: string, accounts: Set<string>) {
   return label;
 }
 
-export function createSnapshotStore(mode: Dashboard['mode']) {
+// Later observations can reveal that a previously public label is a private alias.
+function redactCharacter<T extends Roster['characters'][number]>(character: T, accounts: Set<string>): T {
+  if (!accounts.size) return character;
+  const name = publicLabel(character.name, accounts) ?? 'Unknown character';
+  const stats = character.stats;
+  if (stats.value) {
+    const skills = stats.value.skills.filter(skill => publicLabel(skill.name, accounts));
+    if (skills.length !== stats.value.skills.length) {
+      return { ...character, name, stats: { ...stats, value: { ...stats.value, skills } } };
+    }
+  }
+  return name === character.name ? character : { ...character, name };
+}
+
+export function createSnapshotStore(mode: Dashboard['mode'], history = openPlayerHistory()) {
   let snapshot: Dashboard | undefined;
-  // Only keep stats keys for characters in the last confirmed roster.
-  let previousStats = new Map<string, Observation<Stats>>();
+  let connected = new Set<string>();
 
   function update(sources: Sources, at = new Date().toISOString()) {
     const sessions = sessionsSchema.safeParse(sources.sessions).data?.response;
     const stats = statsSchema.safeParse(sources.playerstats).data?.response;
     let roster: Roster | undefined;
+    let historyChanged = false;
+    const accounts = privateNames(sources);
+    for (const entry of history.entries.values()) {
+      const redacted = redactCharacter(entry.player, accounts);
+      if (redacted !== entry.player) {
+        entry.player = redacted;
+        historyChanged = true;
+      }
+    }
     if (sessions) {
-      const accounts = privateNames(sources);
       const byIdentity = new Map<string, NonNullable<typeof stats>['players'][number] | null>();
       for (const row of stats?.players ?? []) {
         const key = identityKey(row);
         byIdentity.set(key, byIdentity.has(key) ? null : row);
       }
-      const nextStats = new Map<string, Observation<Stats>>();
+      connected = new Set();
       const characters = [];
       for (const row of sessions.players) {
         const key = identityKey(row);
+        const accountKey = digest(row.username);
+        const characterKey = digest(key);
+        const previous = history.entries.get(accountKey);
+        const previousStats = previous?.characterKey === characterKey ? previous.player.stats : undefined;
+        connected.add(accountKey);
         const match = row.name.trim() ? byIdentity.get(key) : undefined;
         const value = match ? {
           zombieKills: match.zombieKills,
@@ -79,11 +111,13 @@ export function createSnapshotStore(mode: Dashboard['mode']) {
             return name ? [{ name, level: skill.level, xp: skill.xp }] : [];
           })
         } : undefined;
-        const observation = observed(value, at, stats ? undefined : previousStats.get(key));
-        nextStats.set(key, observation);
-        characters.push({ name: publicLabel(row.name, accounts) ?? 'Unknown character', x: row.x, y: row.y, z: row.z ?? null, stats: observation });
+        const character = { name: publicLabel(row.name, accounts) ?? 'Unknown character', x: row.x, y: row.y,
+          z: row.z ?? null, stats: observed<Stats>(value, at, stats ? undefined : previousStats) };
+        characters.push(character);
+        history.entries.set(accountKey, { characterKey, player: { ...character, lastSeenAt: at,
+          stats: observed<Stats>(value, at, previousStats) } });
+        historyChanged = true;
       }
-      previousStats = nextStats;
       roster = { count: sessions.playerCount, characters };
     }
     const status = statusSchema.safeParse(sources.status).data;
@@ -98,22 +132,28 @@ export function createSnapshotStore(mode: Dashboard['mode']) {
     const uptimeSeconds = observed(elapsed, at, previousBoot?.uptimeSeconds);
     const players = observed(roster, at, snapshot?.players);
     if (players.state === 'stale') {
-      players.value = { ...players.value, characters: players.value.characters.map(character => ({
+      players.value = { ...players.value, characters: players.value.characters.map(character => redactCharacter({
         ...character, stats: observed(undefined, at, character.stats)
-      })) };
+      }, accounts)) };
     }
     const mods = observed(configuredList(sources.ini, 'Mods'), at, snapshot?.mods);
     const workshopIds = observed(configuredList(sources.ini, 'WorkshopItems'), at, snapshot?.workshopIds);
     const world = observed(reportedWorld(sources.metadata), at, snapshot?.world);
     const fresh = [server, players, mods, workshopIds, world, lastRestartAt, gameVersion, uptimeSeconds].some(section => section.state === 'fresh');
-    const lastSyncedAt = fresh ? at : snapshot?.lastSyncedAt;
+    const lastSeenPlayers = Array.from(history.entries)
+      .filter(([key]) => !connected.has(key))
+      .map(([, { player }]) => ({ ...player, stats: observed<Stats>(undefined, at, player.stats) }))
+      .sort((a, b) => b.lastSeenAt.localeCompare(a.lastSeenAt));
+    const lastSyncedAt = fresh ? at : snapshot?.lastSyncedAt ?? lastSeenPlayers[0]?.lastSeenAt;
     if (lastSyncedAt) {
       snapshot = dashboardSchema.parse({
-        mode, lastSyncedAt, server, players, mods, workshopIds, world,
+        mode, lastSyncedAt, server, players, lastSeenPlayers, mods, workshopIds, world,
         gameVersion, lastRestartAt, uptimeSeconds
       });
     }
+    history.save(historyChanged);
     return snapshot;
   }
+  if (history.entries.size) update({});
   return { read: () => snapshot, update };
 }
