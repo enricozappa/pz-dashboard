@@ -32,7 +32,7 @@ The same Node process serves the dashboard, API, and bundled map in mock and liv
 - **When all tabs are hidden or closed**, the backend skips the next scheduled sync and marks cached observations stale. A returning viewer can see the last snapshot while waiting for the next sync.
 - **On every live dashboard startup**, the backend starts an FTP sync as soon as it binds its port, even with no tabs open. The first snapshot is available as soon as that sync returns usable data. If it fails, the next scheduled sync with a visible tab tries again.
 
-Set the intervals in whole seconds in the root `.env`. If a setting is omitted, the fallback is 60 seconds for the backend or 30 seconds for the browser. Restart the backend to apply either change. The same client build picks up the browser setting from its next snapshot response.
+Set the intervals in whole seconds in the root `.env`. With no overrides, the mock preview syncs every 10 seconds and the browser reads the cache every 5 seconds. Live mode falls back to 60 and 30 seconds, respectively. Restart the backend to apply either change. The same client build picks up the browser setting from its next snapshot response.
 
 ```dotenv
 BROWSER_REFRESH_SECONDS=5

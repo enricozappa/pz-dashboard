@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { createApp } from './app.ts';
-import { loadProjectEnv, refreshSettingsSchema } from './config/env.ts';
+import { loadProjectEnv, readRefreshSettings } from './config/env.ts';
 import { ftpsOptions } from './config/ftps.ts';
 import { createLiveSource } from './live.ts';
 import { mockSource } from './mock.ts';
@@ -12,9 +12,9 @@ function main() {
   if (args.length > 1 || (args.length === 1 && args[0] !== '--live')) throw new Error();
   const live = args[0] === '--live';
   const env = loadProjectEnv();
-  const { BROWSER_REFRESH_SECONDS, BACKEND_REFRESH_SECONDS } = refreshSettingsSchema.parse(env);
-  const load = live ? createLiveSource(ftpsOptions(env)) : mockSource;
   const mode = live ? 'live' : 'mock';
+  const { BROWSER_REFRESH_SECONDS, BACKEND_REFRESH_SECONDS } = readRefreshSettings(env, mode);
+  const load = live ? createLiveSource(ftpsOptions(env)) : mockSource;
   const store = createSnapshotStore(mode);
   if (!live) store.update(mockSource());
   const port = z.coerce.number().int().min(1).max(65535).parse(env.PORT ?? 3000);

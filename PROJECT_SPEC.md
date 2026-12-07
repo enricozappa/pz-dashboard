@@ -117,7 +117,7 @@ Last server restart means the time the game became ready. Calculate uptime in wh
 
 ## 6. Security and configuration
 
-The backend reads both refresh intervals from the root `.env` at startup in mock and live mode. Use positive whole seconds. If a setting is omitted, the backend interval defaults to 60 seconds and the browser interval defaults to 30 seconds. Restart the backend to apply changes to either timer. The browser receives its interval at runtime and can use the same client build.
+The backend reads both refresh intervals from the root `.env` at startup in mock and live mode. Use positive whole seconds. Mock mode defaults to a 10-second backend interval and a 5-second browser interval. Live mode defaults to 60 and 30 seconds, respectively. Each setting can be overridden independently. Restart the backend to apply changes to either timer. The browser receives its interval at runtime and can use the same client build.
 
 G-Portal support confirmed FTP only. The maintainer accepts the transport risk for this project. Use the existing backend-only root `.env` configuration (`FTPS_HOST`, `FTPS_PORT`, `FTPS_USER`, `FTPS_PASSWORD`, `FTPS_TLS_MODE`). Restart the backend after changing it. Set `FTPS_TLS_MODE=none` explicitly for the current host. For hosts that support explicit FTPS, `FTPS_TLS_MODE=explicit` enables certificate verification and protected data transfers. An unsuccessful TLS negotiation must never trigger a downgrade.
 

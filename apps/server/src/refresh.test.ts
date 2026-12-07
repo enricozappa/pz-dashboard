@@ -1,16 +1,20 @@
 import { expect, test, vi } from 'vitest';
 import { startRefresh } from './refresh.ts';
-import { refreshSettingsSchema } from './config/env.ts';
+import { readRefreshSettings } from './config/env.ts';
 import { createSnapshotStore } from './snapshot.ts';
 import type { Sources } from './sources.ts';
 
-test('defaults both timers and accepts independent overrides in whole seconds', () => {
-  expect(refreshSettingsSchema.parse({})).toEqual({ BROWSER_REFRESH_SECONDS: 30, BACKEND_REFRESH_SECONDS: 60 });
-  expect(refreshSettingsSchema.parse({ BROWSER_REFRESH_SECONDS: '45', BACKEND_REFRESH_SECONDS: '20' }))
-    .toEqual({ BROWSER_REFRESH_SECONDS: 45, BACKEND_REFRESH_SECONDS: 20 });
+test.each([
+  ['mock', 5, 10], ['live', 30, 60]
+] as const)('uses %s refresh defaults and accepts independent overrides in whole seconds', (mode, browser, backend) => {
+  expect(readRefreshSettings({}, mode)).toEqual({ BROWSER_REFRESH_SECONDS: browser, BACKEND_REFRESH_SECONDS: backend });
+  expect(readRefreshSettings({ BROWSER_REFRESH_SECONDS: '45' }, mode))
+    .toEqual({ BROWSER_REFRESH_SECONDS: 45, BACKEND_REFRESH_SECONDS: backend });
+  expect(readRefreshSettings({ BACKEND_REFRESH_SECONDS: '20' }, mode))
+    .toEqual({ BROWSER_REFRESH_SECONDS: browser, BACKEND_REFRESH_SECONDS: 20 });
   for (const invalid of ['', '0', '-1', '2.5', 'soon', '2147484']) {
-    expect(refreshSettingsSchema.safeParse({ BROWSER_REFRESH_SECONDS: invalid }).success).toBe(false);
-    expect(refreshSettingsSchema.safeParse({ BACKEND_REFRESH_SECONDS: invalid }).success).toBe(false);
+    expect(() => readRefreshSettings({ BROWSER_REFRESH_SECONDS: invalid }, mode)).toThrow();
+    expect(() => readRefreshSettings({ BACKEND_REFRESH_SECONDS: invalid }, mode)).toThrow();
   }
 });
 

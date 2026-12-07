@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
 export const browserRefreshHeader = 'X-Dashboard-Refresh-Seconds';
-export const defaultBrowserRefreshSeconds = 30;
+export const defaultBrowserRefreshSeconds = 5;
 // Both Node and browser timers accept at most a signed 32-bit delay in milliseconds.
 export const refreshSecondsSchema = z.coerce.number().int().positive().max(Math.floor(2_147_483_647 / 1000));
 
