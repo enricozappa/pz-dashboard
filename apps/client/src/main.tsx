@@ -52,7 +52,7 @@ function App() {
         : <section className="panel message" role="status">
           {query.isPending ? <h2>Loading dashboard…</h2> : query.error instanceof SnapshotUnavailable ? <>
             <h2>Waiting for server data</h2>
-            <p>Keep this tab visible for the next scheduled sync.</p>
+            <p>This page updates when the server receives its first snapshot.</p>
           </> : <>
             <h2>Dashboard unavailable</h2>
             <p>This page checks again in {refreshSeconds} {refreshSeconds === 1 ? 'second' : 'seconds'}.</p>

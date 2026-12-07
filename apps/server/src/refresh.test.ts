@@ -14,6 +14,37 @@ test('defaults both timers and accepts independent overrides in whole seconds', 
   }
 });
 
+test('a failed live startup sync retries only on a later tick with a viewer', async () => {
+  vi.useFakeTimers();
+  const store = createSnapshotStore('live');
+  let failStartup!: (error: Error) => void;
+  const startup = new Promise<Sources>((_, reject) => { failStartup = reject; });
+  const load = vi.fn().mockReturnValueOnce(startup).mockResolvedValue({ ini: 'Mods=Demo' });
+  const schedule = vi.fn();
+  let visible = false;
+  const stop = startRefresh('live', 1000, load, store.update, () => visible, schedule);
+  try {
+    visible = true;
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(schedule).toHaveBeenLastCalledWith(Date.now() + 1000, true);
+    expect(load).toHaveBeenCalledTimes(1);
+    failStartup(new Error());
+    await vi.advanceTimersByTimeAsync(0);
+    expect(schedule).toHaveBeenLastCalledWith(Date.now() + 1000, false);
+    expect(store.read()).toBeUndefined();
+    visible = false;
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(load).toHaveBeenCalledTimes(1);
+    visible = true;
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(load).toHaveBeenCalledTimes(2);
+    expect(store.read()?.mods).toMatchObject({ state: 'fresh', value: ['Demo'] });
+  } finally {
+    stop();
+    vi.useRealTimers();
+  }
+});
+
 test('waits for the timer, skips overlapping refreshes and recovers on a later tick', async () => {
   vi.useFakeTimers();
   let finish!: (data: Sources) => void;
@@ -25,7 +56,7 @@ test('waits for the timer, skips overlapping refreshes and recovers on a later t
   const schedule = vi.fn();
   const intervalMs = 17_000;
   const initialTick = Date.now() + intervalMs;
-  const stop = startRefresh(intervalMs, load, update, () => true, schedule);
+  const stop = startRefresh('mock', intervalMs, load, update, () => true, schedule);
   try {
     expect(load).not.toHaveBeenCalled();
     expect(schedule).toHaveBeenLastCalledWith(initialTick, false);

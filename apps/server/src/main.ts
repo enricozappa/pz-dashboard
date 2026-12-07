@@ -14,14 +14,15 @@ function main() {
   const env = loadProjectEnv();
   const { BROWSER_REFRESH_SECONDS, BACKEND_REFRESH_SECONDS } = refreshSettingsSchema.parse(env);
   const load = live ? createLiveSource(ftpsOptions(env)) : mockSource;
-  const store = createSnapshotStore(live ? 'live' : 'mock');
+  const mode = live ? 'live' : 'mock';
+  const store = createSnapshotStore(mode);
   if (!live) store.update(mockSource());
   const port = z.coerce.number().int().min(1).max(65535).parse(env.PORT ?? 3000);
   const { app, hasViewers, closeViewers, publishSchedule } = createApp(store.read, BROWSER_REFRESH_SECONDS);
-  const server = app.listen(port, () => {
-    console.log(`Dashboard listening on port ${port} (${live ? 'live' : 'mock'}).`);
-    // Start only after this process owns the listening port.
-    const stop = startRefresh(BACKEND_REFRESH_SECONDS * 1000, load, store.update, hasViewers, publishSchedule);
+  const server = app.listen(port);
+  server.once('listening', () => {
+    console.log(`Dashboard listening on port ${port} (${mode}).`);
+    const stop = startRefresh(mode, BACKEND_REFRESH_SECONDS * 1000, load, store.update, hasViewers, publishSchedule);
     server.once('close', stop);
   });
   for (const signal of ['SIGTERM', 'SIGINT'] as const) {

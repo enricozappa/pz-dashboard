@@ -38,7 +38,7 @@ test('HTTP reads serve only the cached snapshot and local application health', a
   }
 });
 
-test('only a scheduled tick with a connected viewer loads data', async () => {
+test('serves the live startup snapshot immediately and gates later syncs on visible viewers', async () => {
   const store = createSnapshotStore('live');
   const { app, hasViewers, closeViewers, publishSchedule } = createApp(store.read, 30);
   const server = app.listen(0, '127.0.0.1');
@@ -48,33 +48,41 @@ test('only a scheduled tick with a connected viewer loads data', async () => {
     headers: { Accept: 'text/event-stream' }, signal: controller.signal
   });
   vi.useFakeTimers({ toFake: ['Date', 'setInterval', 'clearInterval'] });
-  const load = vi.fn(mockSource);
+  let finishStartup!: (data: ReturnType<typeof mockSource>) => void;
+  const startup = new Promise<ReturnType<typeof mockSource>>(resolve => { finishStartup = resolve; });
+  const load = vi.fn(async () => mockSource()).mockReturnValueOnce(startup);
   const intervalMs = 60_000;
-  const stop = startRefresh(intervalMs, load, store.update, hasViewers, publishSchedule);
+  const stop = startRefresh('live', intervalMs, load, store.update, hasViewers, publishSchedule);
   const first = new AbortController();
   const second = new AbortController();
   try {
-    await vi.advanceTimersByTimeAsync(2 * intervalMs + 10_000);
-    expect(load).not.toHaveBeenCalled();
+    expect(hasViewers()).toBe(false);
+    expect(load).toHaveBeenCalledTimes(1);
     expect((await fetch(url)).status).toBe(503);
     const response = await watch(first);
     expect(response.headers.get('content-type')).toContain('text/event-stream');
     const reader = response.body!.getReader();
     const initial = new TextDecoder().decode((await reader.read()).value);
-    expect(initial).toContain('event: schedule\ndata: {"remainingMs":50000,"syncing":false}');
-    await vi.advanceTimersByTimeAsync(49_999);
+    expect(initial).toContain('event: schedule\ndata: {"remainingMs":60000,"syncing":true}');
+    finishStartup(mockSource());
+    const finished = new TextDecoder().decode((await reader.read()).value);
+    expect(finished).toContain('event: schedule\ndata: {"remainingMs":60000,"syncing":false}');
+    const cached = await fetch(url);
+    expect(cached.status).toBe(200);
+    expect(((await cached.json()) as Dashboard).players.state).toBe('fresh');
+    await vi.advanceTimersByTimeAsync(intervalMs - 1);
     await watch(second);
     first.abort();
-    expect((await fetch(url)).status).toBe(503);
-    expect(load).not.toHaveBeenCalled();
-    await vi.advanceTimersByTimeAsync(1);
+    expect((await fetch(url)).status).toBe(200);
     expect(load).toHaveBeenCalledTimes(1);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(load).toHaveBeenCalledTimes(2);
     const observed = ((await (await fetch(url)).json()) as Dashboard).players;
     expect(observed.state).toBe('fresh');
     second.abort();
     await vi.waitFor(() => expect(hasViewers()).toBe(false));
     await vi.advanceTimersByTimeAsync(2 * intervalMs);
-    expect(load).toHaveBeenCalledTimes(1);
+    expect(load).toHaveBeenCalledTimes(2);
     const returning = new AbortController();
     await watch(returning);
     const retained = (await (await fetch(url)).json()).players;
@@ -82,9 +90,9 @@ test('only a scheduled tick with a connected viewer loads data', async () => {
       at: observed.at, state: 'stale', value: { count: observed.value!.count,
         characters: observed.value!.characters.map(({ name }) => ({ name, stats: { state: 'stale' } })) }
     });
-    expect(load).toHaveBeenCalledTimes(1);
-    await vi.advanceTimersByTimeAsync(intervalMs);
     expect(load).toHaveBeenCalledTimes(2);
+    await vi.advanceTimersByTimeAsync(intervalMs);
+    expect(load).toHaveBeenCalledTimes(3);
     expect(store.read()?.players.state).toBe('fresh');
     returning.abort();
   } finally {

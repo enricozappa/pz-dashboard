@@ -8,15 +8,23 @@ export function SyncCountdown() {
   const queryClient = useQueryClient();
   useEffect(() => {
     let timer: number | undefined;
-    let syncing = false;
+    let syncing: boolean | undefined;
     const stop = watchWhileVisible(schedule => {
       window.clearInterval(timer);
       if (!schedule) {
         setLabel('Schedule unavailable');
-        syncing = false;
+        syncing = undefined;
         return;
       }
-      if (syncing && !schedule.syncing) void queryClient.invalidateQueries({ queryKey: ['dashboard'] });
+      if (!schedule.syncing && syncing !== false) {
+        const query = { queryKey: ['dashboard'] };
+        if (queryClient.getQueryData(query.queryKey) === undefined) {
+          // A cache read started before the first sync finished can still return 503.
+          void queryClient.resetQueries(query);
+        } else if (syncing) {
+          void queryClient.invalidateQueries(query);
+        }
+      }
       syncing = schedule.syncing;
       if (syncing) {
         setLabel('Sync in progress…');

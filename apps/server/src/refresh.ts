@@ -3,6 +3,7 @@ import { logEvent } from './log.ts';
 import type { Sources } from './sources.ts';
 
 export function startRefresh(
+  mode: Dashboard['mode'],
   intervalMs: number,
   load: () => Sources | Promise<Sources>,
   update: (data: Sources) => Dashboard | undefined,
@@ -24,15 +25,15 @@ export function startRefresh(
       logEvent(message);
     }
   }
-  async function refresh() {
+  async function refresh(trigger: 'startup' | 'scheduled') {
     nextTick = Date.now() + intervalMs;
-    const visible = hasViewers();
-    publishSchedule(nextTick, running || visible);
+    const shouldSync = trigger === 'startup' || hasViewers();
+    publishSchedule(nextTick, running || shouldSync);
     if (running) {
       logEvent('Scheduled sync skipped. The previous sync is still running.', 'warn');
       return;
     }
-    if (!visible) {
+    if (!shouldSync) {
       if (!idle) {
         update({}); // A missed tick makes the previous observations stale.
         logEvent('Scheduled sync paused. No dashboard viewers.');
@@ -43,7 +44,7 @@ export function startRefresh(
     idle = false;
     running = true;
     const started = performance.now();
-    logEvent('Dashboard sync started (scheduled).');
+    logEvent(`Dashboard sync started (${trigger}).`);
     let snapshot: Dashboard | undefined;
     try {
       snapshot = update(await load());
@@ -61,9 +62,10 @@ export function startRefresh(
       : 'No snapshot available.';
     logEvent(`Dashboard sync finished in ${Math.round(performance.now() - started)} ms. ${summary}`);
   }
-  publishSchedule(nextTick, false);
+  if (mode === 'live') void refresh('startup');
+  else publishSchedule(nextTick, false);
   showCountdown();
-  const timer = setInterval(() => void refresh(), intervalMs);
+  const timer = setInterval(() => void refresh('scheduled'), intervalMs);
   const consoleTimer = setInterval(showCountdown, process.stdout.isTTY ? 1000 : 60_000);
   return () => {
     stopped = true;
