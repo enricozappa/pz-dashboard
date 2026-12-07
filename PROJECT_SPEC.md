@@ -12,6 +12,7 @@ The responsive dashboard shows the following observations.
 
 - Server status and the exact game version, if verified.
 - Number and character names of all currently connected players on the cooperative PvE server.
+- The player list opens expanded. Long rosters scroll within the panel, and selecting its heading collapses the list while keeping the observed count visible.
 - Player coordinates (X/Y, and Z if available).
 - An interactive isometric ground map of Knox Country with player markers at the centers of their reported X/Y squares and labels for 12 cities and towns.
 - Zombie kills and **Days survived** for connected characters. The API preserves the mod’s fractional `hoursSurvived`. The dashboard rounds down to whole hours, displays completed 24-hour days and appends the remaining hours only when at least one remains. For example, 96.9 hours appears as “4 days” and 97 hours as “4 days and 1 hour.” Zombie kills, day counts and whole skill XP use plain digits through `99999` and commas from `100,000` upward.
@@ -43,11 +44,11 @@ docs/            Existing PoC results and useful notes
 
 Use Node.js 24.x and the root npm lockfile. Use strict TypeScript, ESLint (including React Hooks rules), Vitest and tsx. Keep Helmet and express-rate-limit for the public backend. No Prettier. No new infrastructure, frameworks, scheduling or caching libraries. Do not create empty directories or elaborate provider hierarchies just to follow a pattern. Small functions and ordinary modules are sufficient.
 
-Run `npm ci --include=dev`, `npm run build` and `npm start` from the repository root for a local preview with two synthetic characters. For hot reload, run `npm run dev:server` and `npm run dev:client` in separate terminals. The Vite development proxy forwards `/api` to port 3000.
+Run `npm ci --include=dev`, `npm run build` and `npm start` from the repository root for a local preview with 20 synthetic survivors. For hot reload, run `npm run dev:server` and `npm run dev:client` in separate terminals. The Vite development proxy forwards `/api` to port 3000.
 
 ### Player map
 
-One Express process serves the built client, API and map in both mock (`npm start`) and live (`npm start -- --live`) mode. Each build packages `apps/client/knox-country.json`, generated offline from the game files. **Player map** starts expanded when the dashboard first displays a snapshot and fetches the map asset from Express. Users can collapse or reopen it with its heading. The browser updates markers from the cached roster. The mock characters occupy two synthetic squares near Oak St.
+One Express process serves the built client, API and map in both mock (`npm start`) and live (`npm start -- --live`) mode. Each build packages `apps/client/knox-country.json`, generated offline from the game files. **Player map** starts expanded with **Whole map** selected when the dashboard first displays a snapshot and fetches the map asset from Express. Users can collapse or reopen it with its heading. The browser updates markers from the cached roster. The mock survivors occupy fixed road and building squares across all 12 towns.
 
 Clicking or tapping a player marker shows the character's public name beside it. If the pointer hits multiple markers, their names and X/Y coordinates appear below the map. Keyboard users can focus a visible marker and press Enter or Space to identify the character.
 

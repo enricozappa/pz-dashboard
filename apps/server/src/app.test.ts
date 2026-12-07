@@ -1,5 +1,6 @@
 import { once } from 'node:events';
 import type { AddressInfo } from 'node:net';
+import type { Dashboard } from '@pz/shared';
 import { expect, test, vi } from 'vitest';
 import { createApp } from './app.ts';
 import { mockSource } from './mock.ts';
@@ -68,7 +69,7 @@ test('only a scheduled tick with a connected viewer loads data', async () => {
     expect(load).not.toHaveBeenCalled();
     await vi.advanceTimersByTimeAsync(1);
     expect(load).toHaveBeenCalledTimes(1);
-    const observed = (await (await fetch(url)).json()).players;
+    const observed = ((await (await fetch(url)).json()) as Dashboard).players;
     expect(observed.state).toBe('fresh');
     second.abort();
     await vi.waitFor(() => expect(hasViewers()).toBe(false));
@@ -78,10 +79,8 @@ test('only a scheduled tick with a connected viewer loads data', async () => {
     await watch(returning);
     const retained = (await (await fetch(url)).json()).players;
     expect(retained).toMatchObject({
-      at: observed.at, state: 'stale', value: { count: observed.value.count, characters: [
-        { name: observed.value.characters[0].name, stats: { state: 'stale' } },
-        { name: observed.value.characters[1].name, stats: { state: 'stale' } }
-      ] }
+      at: observed.at, state: 'stale', value: { count: observed.value!.count,
+        characters: observed.value!.characters.map(({ name }) => ({ name, stats: { state: 'stale' } })) }
     });
     expect(load).toHaveBeenCalledTimes(1);
     await vi.advanceTimersByTimeAsync(intervalMs);

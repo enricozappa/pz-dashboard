@@ -21,10 +21,12 @@ function render(data: Dashboard, disconnected = false) {
     createElement(SyncStatus, props), createElement(Overview, props)));
 }
 
-test('opens the player map when the dashboard first renders', () => {
-  const html = render(empty);
+test('opens the whole map when the dashboard first renders with connected players', () => {
+  const characters = [{ name: 'Alex', x: 10, y: 20, z: null, stats: unavailable }];
+  const html = render({ ...empty, players: { state: 'fresh', at, value: { count: 1, characters } } });
   expect(html).toMatch(/<details\b(?=[^>]*\bid="player-map")(?=[^>]*\bopen="")[^>]*>/);
   expect(html).toContain('Loading Knox Country…');
+  expect(html).toContain('<option value="world" selected="">Whole map</option>');
 });
 
 test.each([
@@ -165,5 +167,5 @@ test('groups stale sections by observation time and preserves older character st
   const onlyStatsStale = render({ ...empty, players: { state: 'fresh', at, value: roster } });
   expect(onlyStatsStale).toContain('Some dashboard data is out of date.');
   expect(onlyStatsStale).toContain(`Stats for Alex · Last observed <time dateTime="${earlier}">`);
-  expect(onlyStatsStale).toContain('<h2>Connected players</h2>');
+  expect(onlyStatsStale).toContain('<summary><h2>Connected players<span> (1)</span></h2></summary>');
 });

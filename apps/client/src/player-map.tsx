@@ -55,7 +55,7 @@ const MapCell = memo(function MapCell({ cell }: { cell: Geometry['cells'][number
 
 function MapView({ players, stale }: { players: Dashboard['players']; stale: boolean }) {
   const map = useQuery({ queryKey: ['knox-country-map', geometryUrl], queryFn: loadGeometry, staleTime: Infinity, retry: false });
-  const [selection, setSelection] = useState<string | null>(null);
+  const [selection, setSelection] = useState('world');
   const [identifiedIds, setIdentifiedIds] = useState<string[]>([]);
   const [followWidth, setFollowWidth] = useState(240);
   const [freeView, setFreeView] = useState<MapCamera | null>(null);

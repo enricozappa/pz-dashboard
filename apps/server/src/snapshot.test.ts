@@ -14,6 +14,7 @@ test('publishes gameplay for every connected character and excludes private fiel
   const state = store();
   state.update({
     ...mockSource(),
+    playerstats: stats,
     ini: 'Password=secret-token\nMods=DemoA;DemoB\nWorkshopItems=100',
     sessions: {
       ...sessions, response: { playerCount: 2, players: [
@@ -95,7 +96,7 @@ test('matches same-named characters by account and drops offline stats and ident
 
 test('keeps matching previous stats on a failed stats read and drops them when membership changes', () => {
   const state = store();
-  state.update(mockSource(), first);
+  state.update({ sessions, playerstats: stats }, first);
   state.update({ sessions }, second);
   expect(state.read()?.players).toMatchObject({ state: 'fresh', at: second });
   expect(state.read()?.players.value?.characters[0].stats).toMatchObject({ state: 'stale', at: first });
@@ -113,10 +114,13 @@ test('preserves timestamps and labels the last observed roster stale after a fai
   state.update({}, second);
   expect(state.read()).toMatchObject({
     lastSyncedAt: first, world: { state: 'stale', at: first }, server: { state: 'stale', at: first },
-    players: { state: 'stale', at: first, value: { characters: [
-      { stats: { state: 'stale', at: first } }, { stats: { state: 'stale', at: first } }
-    ] } }
+    players: { state: 'stale', at: first }
   });
+  const characters = state.read()!.players.value!.characters;
+  expect(characters).toHaveLength(20);
+  for (const character of characters) {
+    expect(character.stats).toMatchObject({ state: 'stale', at: first, value: { zombieKills: expect.any(Number) } });
+  }
 });
 
 test('publishes mod IDs without a leading slash or backslash', () => {

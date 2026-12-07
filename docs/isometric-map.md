@@ -6,7 +6,7 @@ The dashboard draws Knox Country's roads, water, railways and building footprint
 
 Run `npm run build` from the repository root. Start one Node service with `npm start` for the mock preview or `npm start -- --live` for the configured game server. Both serve the same prebuilt map from the first startup.
 
-**Player map** opens by default below the two dashboard columns. Select its heading to collapse or reopen it. The browser fetches the static map from the dashboard (877,490 bytes, about 265 kB with gzip) and plots the positions in the current roster. In live mode, markers update as scheduled observations reach the browser. The mock preview places two synthetic characters near Oak St.
+**Player map** opens by default below the two dashboard columns. Select its heading to collapse or reopen it. The browser fetches the static map from the dashboard (877,490 bytes, about 265 kB with gzip) and plots the positions in the current roster. In live mode, markers update as scheduled observations reach the browser. The mock preview places 20 survivors across the 12 towns.
 
 Choose **Whole map** to see the 12 city and town locations. Each dot stays at the game's coordinates as you pan and zoom. Names move around nearby player markers and other labels. On narrow screens, zoom in to reveal names that would otherwise overlap.
 
@@ -62,7 +62,7 @@ For each street record, take the midpoint of its first segment, floor both compo
 | KY-163 | 10910 | 12324 | Yes |
 | Old Sulphur St | 12298 | 1298 | Yes |
 
-In Chrome, the two mock squares (10961, 6684) and (10961, 6712) projected to (4277, 8823) and (4249, 8837). Both marker centers passed a point-in-fill test against the actual rendered road paths using their screen transforms. The preview also passed checks for selecting the second character, zooming, switching to the whole map, fitting a 390-pixel viewport, and rendering stale, confirmed-empty and unavailable rosters.
+In Chrome, the original two mock squares (10961, 6684) and (10961, 6712) projected to (4277, 8823) and (4249, 8837). Both marker centers passed a point-in-fill test against the actual rendered road paths using their screen transforms. The preview also passed checks for selecting the second character, zooming, switching to the whole map, fitting a 390-pixel viewport, and rendering stale, confirmed-empty and unavailable rosters.
 
 ## Which existing project fits?
 

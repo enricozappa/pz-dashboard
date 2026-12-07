@@ -14,7 +14,7 @@ npm run build
 npm start
 ```
 
-The default preview uses two synthetic characters and needs no credentials. For development, run `npm run dev:server` and `npm run dev:client` in separate terminals, then open the URL printed by Vite. Its `/api` proxy expects the backend on port 3000.
+The default preview has 20 synthetic survivors spread across Knox Country and needs no credentials. For development, run `npm run dev:server` and `npm run dev:client` in separate terminals, then open the URL printed by Vite. Its `/api` proxy expects the backend on port 3000.
 
 ## Player map
 

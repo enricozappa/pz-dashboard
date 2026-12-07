@@ -91,13 +91,17 @@ export function Overview({ data, disconnected }: { data: Dashboard; disconnected
       <Metric label="Configured mods">{mods.value?.length ?? 'Unavailable'}</Metric>
     </dl>
     <div className="columns">
-      <section className="panel" id="players">
-        <h2>{presenceStale ? 'Last observed connected players' : 'Connected players'}</h2>
+      <details className="panel roster-panel" id="players" open>
+        <summary><h2>{presenceStale ? 'Last observed connected players' : 'Connected players'}
+          {roster && <span> ({roster.count})</span>}
+        </h2></summary>
         {!roster ? <p className="secondary">Player information is unavailable.</p>
           : roster.count === 0 ? <p className="secondary">{presenceStale ? 'No players were connected at the last observation.' : 'No players are connected.'}</p>
-          : roster.characters.map((character, index) => <Character key={JSON.stringify([character.name, index])}
-              character={character}/>)}
-      </section>
+          : <div className="player-list" role="region" aria-label="Player list" tabIndex={0}>
+              {roster.characters.map((character, index) => <Character key={JSON.stringify([character.name, index])}
+                character={character}/>)}
+            </div>}
+      </details>
       <section className="panel" id="world">
         <h2>Server &amp; world</h2>
         <dl className="rows">

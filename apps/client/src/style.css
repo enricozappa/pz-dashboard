@@ -67,7 +67,12 @@ th:first-child { text-align: left; }
 .tags li { padding: .2rem .55rem; border: 1px solid var(--line); background: #f6f7f1; border-radius: .2rem; overflow-wrap: anywhere; max-width: 100%; }
 .notice { width: fit-content; max-width: 100%; padding: .8rem 1rem; border-radius: .25rem; color: #704608; background: #fff1ce; font-size: .9rem; overflow-wrap: anywhere; }
 .map-panel { margin-top: 1.2rem; }
-.map-panel > summary { padding: .35rem 0; background: none; color: inherit; font-size: 1.3rem; }
+.map-panel > summary, .roster-panel > summary { padding: .35rem 0; background: none; color: inherit; font-size: 1.3rem; }
+.roster-panel { align-self: start; }
+.roster-panel > summary h2 { display: inline; }
+.roster-panel > summary span { color: var(--muted); }
+.roster-panel > :not(summary) { margin-top: 1rem; }
+.player-list { max-height: min(24rem, 48svh); overflow-y: auto; padding-inline: .3rem; }
 .map-panel > summary span { display: inline-block; margin-left: .5rem; color: var(--muted); }
 .map-content { margin-top: 1rem; }
 .map-controls, .map-controls label, .map-zoom { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
@@ -111,4 +116,9 @@ th:first-child { text-align: left; }
   main { padding-top: .8rem; }
   .banner { background-position: 64% center; }
   .config-lists { grid-template-columns: 1fr; }
+  .roster-panel { font-size: .875rem; }
+  .roster-panel > summary, .roster-panel > summary h2 { font-size: 1.125rem; }
+  .character h3 { font-size: .9375rem; }
+  .character .coordinates, .character .vitals dt, .roster-panel summary span { font-size: .8125rem; }
+  .character .vitals dd { font-size: 1rem; }
 }
