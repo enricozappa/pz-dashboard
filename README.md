@@ -20,11 +20,11 @@ npm start
 
 The default preview has 20 synthetic survivors spread across Knox Country and needs no credentials. For development, run `npm run dev:server` and `npm run dev:client` in separate terminals, then open the URL printed by Vite. Its `/api` proxy expects the backend on port 3000.
 
-## Player map
+## World map
 
-**Player map** opens by default and shows the latest observed character positions on an isometric ground map of Knox Country. Select its heading to collapse or reopen it. Connected players have red markers. Gray markers show last-known positions. Click or tap a gray marker to see the player’s name and last-seen time. When markers overlap, the map lists their names and X/Y coordinates below it. Use **Center on** to follow a character, or choose **Whole map** to see the 12 cities and towns marked at their in-game positions.
+**World map** opens by default and shows the latest observed character positions on an isometric ground map of Knox Country. Select its heading to collapse or reopen it. Connected players have red markers. Gray markers show last-known positions. Click or tap a gray marker to see the player’s name and last-seen time. When markers overlap, the map lists their names and X/Y coordinates below it. Use **Center on** to follow a character, or choose **Whole map** to see the 12 cities and towns marked at their in-game positions.
 
-Drag with the mouse or one finger to pan. Zoom with the mouse wheel, a two-finger pinch, or the **+** and **−** buttons. On smaller screens, zoom in to reveal town names where the labels are crowded.
+Drag with the mouse or one finger to pan. Zoom with the mouse wheel, a two-finger pinch, or the **+** and **−** buttons. On mobile, the taller map sits directly below **Players**, followed by **Server & world** and **Mod configuration**. Larger player markers are easier to tap. Zoom in to reveal town names where the labels are crowded.
 
 The same Node process serves the dashboard, API, and bundled map in mock and live mode. Player markers update with each roster snapshot. If the game's terrain or town annotations change, regenerate the map asset and rebuild. [Map update instructions](docs/isometric-map.md#update-the-base-map)
 

@@ -1,4 +1,4 @@
-import { useEffect, useEffectEvent, useState } from 'react';
+import { useEffect, useEffectEvent } from 'react';
 
 export type MapCamera = { u: number; v: number; width: number };
 type Point = { x: number; y: number };
@@ -16,9 +16,7 @@ export function moveCamera(view: MapCamera, from: Point, to: Point, scale: numbe
 }
 
 function relativePoint(point: Point, rect: DOMRect): Point {
-  // The SVG fits its 2:1 viewBox uniformly, including fractional CSS pixel sizes.
-  const size = Math.min(rect.width, rect.height * 2);
-  return { x: (point.x - rect.left - rect.width / 2) / size, y: (point.y - rect.top - rect.height / 2) / size };
+  return { x: (point.x - rect.left - rect.width / 2) / rect.width, y: (point.y - rect.top - rect.height / 2) / rect.width };
 }
 
 function contacts(points: Map<number, Point>) {
@@ -30,8 +28,7 @@ function contacts(points: Map<number, Point>) {
   };
 }
 
-export function useMapGestures(onGesture: Gesture) {
-  const [svg, setSvg] = useState<SVGSVGElement | null>(null);
+export function useMapGestures(svg: SVGSVGElement | null, onGesture: Gesture) {
   const navigate = useEffectEvent(onGesture);
 
   useEffect(() => {
@@ -83,5 +80,4 @@ export function useMapGestures(onGesture: Gesture) {
     }, { signal, passive: false });
     return () => controller.abort();
   }, [svg]);
-  return setSvg;
 }

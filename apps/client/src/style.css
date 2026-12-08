@@ -40,6 +40,8 @@ h1 { margin: .5rem 0 .7rem; font: 760 clamp(2.5rem, 5.2vw, 4.45rem)/1.05 "Barlow
 .accent { color: #3d652c; }
 .columns, .config-lists { display: grid; gap: 1.2rem; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); }
 .columns, .config, .message { margin-top: 1.2rem; }
+.columns { grid-template-areas: "players world" "map map"; }
+.columns > #world { grid-area: world; }
 .panel { padding: clamp(1.2rem, 2.5vw, 1.85rem); border: 1px solid var(--line); background: #fff; border-radius: .4rem; min-width: 0; scroll-margin-top: 1rem; }
 h2 { font-size: 1.42rem; font-weight: 720; letter-spacing: -.04em; line-height: 1.25; margin-bottom: 1.1rem; }
 h3 { font-size: 1.05rem; font-weight: 660; letter-spacing: -.015em; }
@@ -66,9 +68,9 @@ th:first-child { text-align: left; }
 .tags { display: flex; flex-wrap: wrap; gap: .4rem; margin-top: .6rem; }
 .tags li { padding: .2rem .55rem; border: 1px solid var(--line); background: #f6f7f1; border-radius: .2rem; overflow-wrap: anywhere; max-width: 100%; }
 .notice { width: fit-content; max-width: 100%; padding: .8rem 1rem; border-radius: .25rem; color: #704608; background: #fff1ce; font-size: .9rem; overflow-wrap: anywhere; }
-.map-panel { margin-top: 1.2rem; }
+.map-panel { grid-area: map; }
 .map-panel > summary, .roster-panel > summary { padding: .35rem 0; background: none; color: inherit; font-size: 1.3rem; }
-.roster-panel { align-self: start; }
+.roster-panel { grid-area: players; align-self: start; }
 .roster-panel > summary h2 { display: inline; }
 .roster-panel > summary span { color: var(--muted); }
 .roster-panel > :not(summary) { margin-top: 1rem; }
@@ -108,7 +110,8 @@ th:first-child { text-align: left; }
 .map-caption { margin-top: .5rem; color: var(--muted); font-size: .88rem; }
 .map-content p button { text-decoration: underline; }
 @media (max-width: 48rem) {
-  .columns { grid-template-columns: 1fr; }
+  .columns { grid-template-columns: minmax(0, 1fr); grid-template-areas: "players" "map" "world"; }
+  .map-plot { min-height: clamp(18rem, 40svh, 22.5rem); }
   .metrics { grid-template-columns: repeat(2, 1fr); }
   .metrics > div:nth-child(3) { border-left: 0; }
   .metrics > div:nth-child(n+3) { border-top: 1px solid var(--line); }

@@ -49,9 +49,11 @@ Use Node.js 24.x and the root npm lockfile. Use strict TypeScript, ESLint (inclu
 
 Run `npm ci --include=dev`, `npm run build` and `npm start` from the repository root for a local preview with 20 synthetic survivors. For hot reload, run `npm run dev:server` and `npm run dev:client` in separate terminals. The Vite development proxy forwards `/api` to port 3000.
 
-### Player map
+### World map
 
-One Express process serves the built client, API and map in both mock (`npm start`) and live (`npm start -- --live`) mode. Each build packages `apps/client/knox-country.json`, generated offline from the game files. **Player map** starts expanded with **Whole map** selected when the dashboard first displays a snapshot and fetches the map asset from Express. Users can collapse or reopen it with its heading. The browser updates markers from the cached roster and saved sightings. Gray markers show last-seen positions, including when the roster is empty or unavailable. Connected players keep their red markers and retained roster positions keep their stale styling. The mock survivors occupy fixed road and building squares across all 12 towns.
+One Express process serves the built client, API and map in both mock (`npm start`) and live (`npm start -- --live`) mode. Each build packages `apps/client/knox-country.json`, generated offline from the game files. **World map** starts expanded with **Whole map** selected when the dashboard first displays a snapshot and fetches the map asset from Express. Users can collapse or reopen it with its heading. The browser updates markers from the cached roster and saved sightings. Gray markers show last-seen positions, including when the roster is empty or unavailable. Connected players keep their red markers and retained roster positions keep their stale styling. The mock survivors occupy fixed road and building squares across all 12 towns.
+
+In the single-column layout, show **Players**, **World map**, **Server & world**, then **Mod configuration**. Give the map a taller viewport and keep player dots at least 18 CSS pixels across as the user zooms. On wider screens, the map spans both columns beneath **Players** and **Server & world**.
 
 Clicking or tapping a marker shows the character's public name and, for saved sightings, the last-seen time. Both groups are available in **Center on**. If the pointer hits multiple markers, their names and X/Y coordinates appear below the map. Keyboard users can focus a visible marker and press Enter or Space to identify the character.
 

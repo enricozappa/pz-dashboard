@@ -1,12 +1,12 @@
-# Isometric player map
+# Isometric world map
 
 The dashboard draws Knox Country's roads, water, railways and building footprints as an isometric SVG map. It places each player marker at the center of the X/Y square reported by the game and each town dot at the game's label coordinates. The sessions feed supplies horizontal position only, so all markers appear on the ground map.
 
-## Use the player map
+## Use the world map
 
 Run `npm run build` from the repository root. Start one Node service with `npm start` for the mock preview or `npm start -- --live` for the configured game server. Both serve the same prebuilt map from the first startup.
 
-**Player map** opens by default below the two dashboard columns. Select its heading to collapse or reopen it. The browser fetches the static map from the dashboard (877,490 bytes, about 265 kB with gzip) and plots both the current roster and saved sightings. Gray markers show last-seen positions. Select one to see when the player was last observed, or find the player under **Last seen** in the **Center on** menu. The mock preview places 20 survivors across the 12 towns.
+**World map** opens by default. On mobile it appears directly after **Players** with a taller view and larger player markers. On desktop it spans both columns beneath **Players** and **Server & world**. Select its heading to collapse or reopen it. The browser fetches the static map from the dashboard (877,490 bytes, about 265 kB with gzip) and plots both the current roster and saved sightings. Gray markers show last-seen positions. Select one to see when the player was last observed, or find the player under **Last seen** in the **Center on** menu. The mock preview places 20 survivors across the 12 towns.
 
 In live mode, the backend also records positions during idle syncs. When you return to the map, the markers can show sightings collected while every dashboard tab was hidden or closed. A player who moved between observations appears at their last observed square. [Dashboard refresh settings](../README.md#live-refresh)
 

@@ -5,18 +5,20 @@ import { layoutTownLabels } from './town-labels.tsx';
 
 test('keeps labels readable while panning and zooming around a town annotation', () => {
   const westPoint = { name: 'West Point', u: 4790, v: 9259, scale: 4.5 };
-  const overview = layoutTownLabels([westPoint], { u: 4790, v: 9259, width: 1000 }, 400)[0];
+  const overview = layoutTownLabels([westPoint], { u: 4790, v: 9259, width: 1000 }, { width: 400, height: 200 })[0];
   expect(overview.town).toMatchObject({ x: 200, y: 100 });
-  const closer = layoutTownLabels([westPoint], { u: 4765, v: 9259, width: 250 }, 400)[0];
+  const closer = layoutTownLabels([westPoint], { u: 4765, v: 9259, width: 250 }, { width: 400, height: 200 })[0];
+  const portrait = layoutTownLabels([westPoint], { u: 4790, v: 9009, width: 1000 }, { width: 400, height: 500 })[0];
+  expect(portrait.town).toMatchObject({ x: 200, y: 350 });
   expect(closer.town).toMatchObject({ x: 240, y: 100 });
   expect(closer.label?.fontSize).toBe(12);
   expect(closer.label?.textWidth).toBe(overview.label?.textWidth);
-  const withPlayer = layoutTownLabels([westPoint], { u: 4790, v: 9259, width: 1000 }, 400, [
+  const withPlayer = layoutTownLabels([westPoint], { u: 4790, v: 9259, width: 1000 }, { width: 400, height: 200 }, [
     { u: 4790, v: 9227 }
-  ])[0];
+  ], 14)[0];
   expect(withPlayer.town).toEqual(overview.town);
   expect(withPlayer.label!.dy).toBeGreaterThan(0);
-  expect(layoutTownLabels([westPoint], { u: 0, v: 0, width: 250 }, 400)).toEqual([]);
+  expect(layoutTownLabels([westPoint], { u: 0, v: 0, width: 250 }, { width: 400, height: 200 })).toEqual([]);
 });
 
 test('fits nearby town names around their fixed dots and within a narrow viewport', () => {
@@ -24,12 +26,12 @@ test('fits nearby town names around their fixed dots and within a narrow viewpor
     { name: 'Rosewood', u: 0, v: 0, scale: 4.5 },
     { name: 'March Ridge', u: 3, v: 0, scale: 4.5 }
   ];
-  const [a, b] = layoutTownLabels(towns, { u: 0, v: 0, width: 300 }, 300);
+  const [a, b] = layoutTownLabels(towns, { u: 0, v: 0, width: 300 }, { width: 300, height: 150 });
   expect(a.label).toBeTruthy();
   expect(b.label).toBeTruthy();
   const boxA = a.label!, boxB = b.label!;
   expect(Math.abs(a.town.y + boxA.dy - b.town.y - boxB.dy)).toBeGreaterThanOrEqual(boxA.fontSize);
-  const edge = layoutTownLabels([towns[0]], { u: 150, v: 75, width: 300 }, 300)[0];
+  const edge = layoutTownLabels([towns[0]], { u: 150, v: 75, width: 300 }, { width: 300, height: 150 })[0];
   expect(edge.town).toMatchObject({ x: 0, y: 0 });
   expect(edge.label!.dx).toBeGreaterThan(edge.label!.textWidth / 2);
   expect(edge.label!.dy).toBeGreaterThan(edge.label!.fontSize / 2);

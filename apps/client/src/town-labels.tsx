@@ -1,4 +1,3 @@
-import { useLayoutEffect, useRef, useState } from 'react';
 import type { MapCamera } from './map-navigation.ts';
 
 type Position = { u: number; v: number };
@@ -7,8 +6,9 @@ type Box = { x: number; y: number; halfWidth: number; halfHeight: number };
 const directions = [[0, -1], [0, 1], [1, 0], [-1, 0], [1, -1], [-1, -1], [1, 1], [-1, 1]];
 
 // Lay out text in screen pixels; its dot always stays at the game's annotation anchor.
-export function layoutTownLabels(towns: Town[], view: MapCamera, width: number, players: Position[] = []) {
-  const height = width / 2;
+type Viewport = { width: number; height: number };
+
+export function layoutTownLabels(towns: Town[], view: MapCamera, { width, height }: Viewport, players: Position[] = [], focusRadius = 0) {
   const pixelsPerUnit = width / view.width;
   function screenPoint({ u, v }: Position) {
     return { x: width / 2 + (u - view.u) * pixelsPerUnit, y: height / 2 + (v - view.v) * pixelsPerUnit };
@@ -16,7 +16,7 @@ export function layoutTownLabels(towns: Town[], view: MapCamera, width: number, 
   const visible = towns.map(town => ({ ...town, ...screenPoint(town) }))
     .filter(p => p.x >= 0 && p.x <= width && p.y >= 0 && p.y <= height);
   const occupied: Box[] = visible.map(({ x, y }) => ({ x, y, halfWidth: 2, halfHeight: 2 }));
-  const pinRadius = width * 0.015 + 1; // Includes the selected player's focus ring.
+  const pinRadius = focusRadius + 1;
   for (const player of players) occupied.push({ ...screenPoint(player), halfWidth: pinRadius, halfHeight: pinRadius });
   return visible.map(town => {
     const fontSize = town.scale >= 8 ? 14 : 12;
@@ -40,21 +40,12 @@ export function layoutTownLabels(towns: Town[], view: MapCamera, width: number, 
   });
 }
 
-export function TownLabels({ towns, view, players }: { towns: Town[]; view: MapCamera; players: Position[] }) {
-  const layer = useRef<SVGGElement>(null);
-  const [width, setWidth] = useState(0);
-  useLayoutEffect(() => {
-    const svg = layer.current?.ownerSVGElement;
-    if (!svg) return;
-    setWidth(svg.getBoundingClientRect().width);
-    const observer = new ResizeObserver(([entry]) => setWidth(entry.contentRect.width));
-    observer.observe(svg);
-    return () => observer.disconnect();
-  }, []);
-
-  return <g ref={layer} className="map-towns" role="group" aria-label="Cities and towns">
-    {width > 0 && layoutTownLabels(towns, view, width, players).map(({ town, label }) =>
-      <g key={town.name} transform={`translate(${town.u} ${town.v}) scale(${view.width / width})`}>
+export function TownLabels({ towns, view, viewport, players, focusRadius }: {
+  towns: Town[]; view: MapCamera; viewport: Viewport; players: Position[]; focusRadius: number
+}) {
+  return <g className="map-towns" role="group" aria-label="Cities and towns">
+    {layoutTownLabels(towns, view, viewport, players, focusRadius).map(({ town, label }) =>
+      <g key={town.name} transform={`translate(${town.u} ${town.v}) scale(${view.width / viewport.width})`}>
         {label && <line x2={label.lineX} y2={label.lineY}/>}
         <circle r="2"/>
         {label && <text x={label.dx} y={label.dy} textAnchor="middle" dominantBaseline="central"

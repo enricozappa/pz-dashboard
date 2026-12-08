@@ -1,4 +1,4 @@
-import { memo, useState, type MouseEvent } from 'react';
+import { memo, useLayoutEffect, useState, type MouseEvent } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { z } from 'zod';
 import type { Dashboard, Roster } from '@pz/shared';
@@ -61,6 +61,18 @@ function MapView({ players, lastSeenPlayers, stale }: PlayerMapProps) {
   const [identifiedIds, setIdentifiedIds] = useState<string[]>([]);
   const [followWidth, setFollowWidth] = useState(240);
   const [freeView, setFreeView] = useState<MapCamera | null>(null);
+  const [surface, setSurface] = useState<SVGSVGElement | null>(null);
+  const [viewport, setViewport] = useState({ width: 1000, height: 500 });
+  useLayoutEffect(() => {
+    if (!surface) return;
+    function measure({ width, height }: DOMRectReadOnly) {
+      if (width > 0 && height > 0) setViewport({ width, height });
+    }
+    measure(surface.getBoundingClientRect());
+    const observer = new ResizeObserver(([entry]) => measure(entry.contentRect));
+    observer.observe(surface);
+    return () => observer.disconnect();
+  }, [surface]);
   const characters = players.value?.characters ?? [];
   // The public API deliberately has no persistent character ID.
   const occurrences = new Map<string, number>();
@@ -78,7 +90,7 @@ function MapView({ players, lastSeenPlayers, stale }: PlayerMapProps) {
   const focused = freeView || selection === 'world' ? undefined : markers.find(m => m.id === selection);
   const view = freeView ?? (focused ? { u: focused.u, v: focused.v, width: followWidth } : map.data?.world);
   const maxWidth = map.data?.world.width;
-  const surface = useMapGestures((from, to, scale) => {
+  useMapGestures(surface, (from, to, scale) => {
     if (!view || !maxWidth) return;
     setFreeView(previous => {
       const before = previous ?? view;
@@ -91,7 +103,10 @@ function MapView({ players, lastSeenPlayers, stale }: PlayerMapProps) {
     if (focused) setFollowWidth(width => Math.max(minViewWidth, Math.min(maxWidth, width * scale)));
     else setFreeView(previous => moveCamera(previous ?? view, center, center, scale, maxWidth));
   }
-  const height = view ? view.width / 2 : 0;
+  const unitsPerPixel = (view?.width ?? 0) / viewport.width;
+  const height = viewport.height * unitsPerPixel;
+  const pinRadius = Math.max(9, viewport.width * 0.008) * unitsPerPixel;
+  const focusRadius = Math.max(14, viewport.width * 0.015);
   const geometry = map.data?.geometry;
   const identified = markers.filter(marker => identifiedIds.includes(marker.id));
   const anchor = identified.length === 1 ? identified[0] : undefined;
@@ -142,12 +157,12 @@ function MapView({ players, lastSeenPlayers, stale }: PlayerMapProps) {
     {map.isError ? <p>Map geometry is unavailable. <button type="button" onClick={() => void map.refetch()}>Retry</button></p>
       : !map.data || !view ? <p>Loading Knox Country…</p>
       : <div className="map-stage">
-        <svg ref={surface} className="map-plot" viewBox={`${view.u - view.width / 2} ${view.v - height / 2} ${view.width} ${height}`}
+        <svg ref={setSurface} className="map-plot" viewBox={`${view.u - view.width / 2} ${view.v - height / 2} ${view.width} ${height}`}
           role="group" aria-describedby="map-navigation-help" onClick={() => setIdentifiedIds([])}
           onKeyDown={event => { if (event.key === 'Escape') setIdentifiedIds([]); }}
           aria-label={focused ? 'Isometric map centered on ' + focused.character.name : 'Isometric map of Knox Country'}>
           {visibleCells.map(cell => <MapCell key={cell.x + ',' + cell.y} cell={cell}/>)}
-          <TownLabels towns={map.data.towns} view={view} players={markers}/>
+          <TownLabels towns={map.data.towns} view={view} viewport={viewport} players={markers} focusRadius={focusRadius}/>
           {markers.map(({ id, u, v, label, lastSeenAt }) => {
             const visible = Math.abs(u - view.u) <= view.width / 2 && Math.abs(v - view.v) <= height / 2;
             return <g key={id} data-map-marker={id} role="button" tabIndex={visible ? 0 : -1} aria-label={label}
@@ -159,11 +174,11 @@ function MapView({ players, lastSeenPlayers, stale }: PlayerMapProps) {
                 }
               }}>
               <title>{label}</title>
-              <circle className="map-hit" cx={u} cy={v} r={view.width * 0.008}/>
-              <circle className={lastSeenAt ? 'map-pin last-seen-pin' : stale ? 'map-pin stale-pin' : 'map-pin'} cx={u} cy={v} r={view.width * 0.008}/>
+              <circle className="map-hit" cx={u} cy={v} r={pinRadius}/>
+              <circle className={lastSeenAt ? 'map-pin last-seen-pin' : stale ? 'map-pin stale-pin' : 'map-pin'} cx={u} cy={v} r={pinRadius}/>
             </g>;
           })}
-          {focused && <circle className="map-focus" cx={focused.u} cy={focused.v} r={view.width * 0.015}/>}
+          {focused && <circle className="map-focus" cx={focused.u} cy={focused.v} r={focusRadius * unitsPerPixel}/>}
         </svg>
         {anchor && labelX >= 0 && labelX <= 1 && labelY >= 0 && labelY <= 1 &&
           <output className="map-name-label" data-left={labelX > 0.5} data-above={labelY > 0.5}
@@ -187,7 +202,7 @@ function MapView({ players, lastSeenPlayers, stale }: PlayerMapProps) {
 export function PlayerMap(props: PlayerMapProps) {
   const [open, setOpen] = useState(true);
   return <details id="player-map" className="panel map-panel" open={open} onToggle={event => setOpen(event.currentTarget.open)}>
-    <summary>Player map <span>Knox Country · Ground view</span></summary>
+    <summary>World map <span>Knox Country · Ground view</span></summary>
     {open && <MapView {...props}/>}
   </details>;
 }
