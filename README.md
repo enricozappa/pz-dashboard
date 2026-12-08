@@ -2,7 +2,7 @@
 
 [Live dashboard](https://pz-dashboard.onrender.com)
 
-This project is a public, read-only dashboard for a Project Zomboid Build 42 server. It shows connected characters, coordinates and zombie kills. **Days survived** shows completed days and includes any remaining whole hours. For example, 96 hours appears as “4 days” and 97 hours as “4 days and 1 hour.” Expand a character’s skills to see those with positive XP under their English in-game names, highest level first. Within each level, skills with more XP appear first. Long tables scroll.
+This project is a public, read-only dashboard for a Project Zomboid Build 42 server. It shows connected characters, coordinates and zombie kills.
 
 The server panel shows the exact game version when available, when the server became ready, and its uptime at the last successful status observation. World metadata includes the reported build, explored cells and the source date. Mod IDs and Workshop IDs are listed separately.
 
@@ -30,10 +30,10 @@ The same Node process serves the dashboard, API, and bundled map in mock and liv
 
 ## Live refresh
 
-- **Backend sync** runs every 10 seconds with the example configuration while at least one dashboard tab is visible. All viewers share that sync, and a running sync finishes before another can start.
+- **Backend sync** runs every N seconds with the example configuration while at least one dashboard tab is visible. All viewers share that sync, and a running sync finishes before another can start.
 - The dashboard displays the configured backend interval. With `BACKEND_REFRESH_SECONDS=10`, it reads “Dashboard data are synced every 10 seconds.” With `300`, it reads “Dashboard data are synced every 5 minutes.” The text stays fixed during syncs, and visible tabs read the updated cache when each sync finishes.
-- **Browser refresh** reads the cached snapshot every 5 seconds with the example configuration while the tab is visible. Opening or reloading a tab also reads the cache and preserves the regular backend schedule.
-- **Idle refresh** syncs every 5 minutes while all tabs are hidden or closed. The first visible tab cancels the idle timer and reads the latest snapshot. When the last visible tab leaves, a full idle interval starts again.
+- **Browser refresh** reads the cached snapshot every N seconds with the example configuration while the tab is visible. Opening or reloading a tab also reads the cache and preserves the regular backend schedule.
+- **Idle refresh** syncs every N minutes while all tabs are hidden or closed. The first visible tab cancels the idle timer and reads the latest snapshot. When the last visible tab leaves, a full idle interval starts again.
 - **On every live dashboard startup**, the backend starts an FTP sync as soon as it binds its port, even with no tabs open. The first snapshot is available as soon as that sync returns usable data. If it fails, the next watched or idle sync tries again.
 
 Set the intervals in whole seconds in the root `.env`. With no overrides, the mock preview syncs every 10 seconds and the browser reads the cache every 5 seconds. Live mode falls back to 60 and 30 seconds, respectively. The idle interval defaults to 300 seconds in both modes. Restart the backend to apply changes. The same client build picks up the browser setting from its next snapshot response.
@@ -45,8 +45,6 @@ IDLE_REFRESH_SECONDS=300
 ```
 
 We recommend keeping the browser interval shorter than the backend interval. If a tab misses a sync-completion notification, its next poll picks up the updated snapshot sooner. These polls read the backend cache and add no FTP traffic.
-
-One warning groups stale observations by time. A retained roster is labeled “Last observed connected players.” A fresh, empty roster shows zero connected players.
 
 ### Backend logs
 
