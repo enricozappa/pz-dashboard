@@ -2,11 +2,12 @@ import express, { type ErrorRequestHandler, type Response } from 'express';
 import helmet from 'helmet';
 import { rateLimit } from 'express-rate-limit';
 import { fileURLToPath } from 'node:url';
-import { browserRefreshHeader, type Dashboard } from '@pz/shared';
+import { backendRefreshHeader, browserRefreshHeader, type Dashboard } from '@pz/shared';
 
-export function createApp(read: () => Dashboard | undefined, browserRefreshSeconds: number) {
+export function createApp(read: () => Dashboard | undefined, browserRefreshSeconds: number, backendRefreshSeconds: number) {
   const app = express();
   const viewers = new Set<Response>();
+  let onViewerChange: ((watching: boolean) => void) | undefined;
   let nextTick = 0;
   let syncing = false;
   function sendSchedule(res: Response) {
@@ -31,16 +32,19 @@ export function createApp(read: () => Dashboard | undefined, browserRefreshSecon
     res.set({ 'Content-Type': 'text/event-stream', 'X-Accel-Buffering': 'no' });
     res.write(': watching\n\n');
     viewers.add(res);
+    if (viewers.size === 1) onViewerChange?.(true);
     if (nextTick) sendSchedule(res);
     // SSE comments keep idle proxies from closing a visible tab's connection.
     const heartbeat = setInterval(() => res.write(': watching\n\n'), 25_000);
     res.once('close', () => {
       clearInterval(heartbeat);
       viewers.delete(res);
+      if (viewers.size === 0) onViewerChange?.(false);
     });
   });
   app.get('/api/v1/dashboard', (_req, res) => {
     res.set(browserRefreshHeader, String(browserRefreshSeconds));
+    res.set(backendRefreshHeader, String(backendRefreshSeconds));
     const snapshot = read();
     if (snapshot) res.json(snapshot);
     else res.status(503).json({ error: 'Dashboard observations are unavailable.' });
@@ -55,6 +59,11 @@ export function createApp(read: () => Dashboard | undefined, browserRefreshSecon
   app.use(onError);
   return {
     app,
+    watchViewers(listener: (watching: boolean) => void) {
+      onViewerChange = listener;
+      listener(viewers.size > 0);
+      return () => { onViewerChange = undefined; };
+    },
     publishSchedule(deadline: number, inProgress: boolean) {
       nextTick = deadline;
       syncing = inProgress;

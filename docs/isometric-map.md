@@ -6,7 +6,9 @@ The dashboard draws Knox Country's roads, water, railways and building footprint
 
 Run `npm run build` from the repository root. Start one Node service with `npm start` for the mock preview or `npm start -- --live` for the configured game server. Both serve the same prebuilt map from the first startup.
 
-**Player map** opens by default below the two dashboard columns. Select its heading to collapse or reopen it. The browser fetches the static map from the dashboard (877,490 bytes, about 265 kB with gzip) and plots both the current roster and saved sightings. Gray markers show last-seen positions. Select one to see when the player was last observed, or find the player under **Last seen** in the **Center on** menu. In live mode, markers update as scheduled observations reach the browser. The mock preview places 20 survivors across the 12 towns.
+**Player map** opens by default below the two dashboard columns. Select its heading to collapse or reopen it. The browser fetches the static map from the dashboard (877,490 bytes, about 265 kB with gzip) and plots both the current roster and saved sightings. Gray markers show last-seen positions. Select one to see when the player was last observed, or find the player under **Last seen** in the **Center on** menu. The mock preview places 20 survivors across the 12 towns.
+
+In live mode, the backend also records positions during idle syncs. When you return to the map, the markers can show sightings collected while every dashboard tab was hidden or closed. A player who moved between observations appears at their last observed square. [Dashboard refresh settings](../README.md#live-refresh)
 
 Choose **Whole map** to see the 12 city and town locations. Each dot stays at the game's coordinates as you pan and zoom. Names move around nearby player markers and other labels. On narrow screens, zoom in to reveal names that would otherwise overlap.
 

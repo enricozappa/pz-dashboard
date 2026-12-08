@@ -62,6 +62,7 @@ test('publishes one fixed batch in dispatcher order and cleans only its three pa
 test('bounds polling and reconciles an incomplete response before publishing fresh IDs', async () => {
   vi.useFakeTimers();
   const info = vi.spyOn(console, 'info').mockImplementation(() => {});
+  const error = vi.spyOn(console, 'error').mockImplementation(() => {});
   const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
   const { files, batches, remote } = filesystem();
   const run = createBatchReader();
@@ -77,10 +78,8 @@ test('bounds polling and reconciles an incomplete response before publishing fre
   await run(remote, {});
   expect(batches).toHaveLength(1);
   expect(info.mock.calls).toEqual([[expect.stringMatching(/^\S+Z Sending FTP batch \(sessions, status, playerstats\)\.$/)]]);
-  expect(warn.mock.calls).toEqual([
-    [expect.stringContaining('1 of 3 requests unresolved')],
-    [expect.stringContaining('Previous responses are still unresolved')]
-  ]);
+  expect(error.mock.calls).toEqual([[expect.stringContaining('1 of 3 requests unresolved')]]);
+  expect(warn.mock.calls).toEqual([[expect.stringContaining('Previous responses are still unresolved')]]);
   files.set(latePath, JSON.stringify({ late: true }));
   const next: Sources = {};
   const recovered = run(remote, next);

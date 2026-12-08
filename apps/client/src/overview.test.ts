@@ -5,6 +5,7 @@ import { expect, test } from 'vitest';
 import type { Dashboard, Roster } from '@pz/shared';
 import { Overview } from './overview.tsx';
 import { SyncStatus } from './sync-status.tsx';
+import { SyncInterval } from './sync-interval.tsx';
 import geometryUrl from '../knox-country.json?url';
 
 const at = '2026-11-25T08:00:00.000Z';
@@ -22,6 +23,14 @@ function render(data: Dashboard, disconnected = false, client = new QueryClient(
   return renderToStaticMarkup(createElement(QueryClientProvider, { client },
     createElement(SyncStatus, props), createElement(Overview, props)));
 }
+
+test.each([
+  [1, '1 second'], [10, '10 seconds'], [60, '1 minute'], [61, '1 minute and 1 second'], [300, '5 minutes']
+] as const)('shows a fixed sync interval for a backend configured with %i seconds', (seconds, duration) => {
+  const html = renderToStaticMarkup(createElement(QueryClientProvider, { client: new QueryClient() },
+    createElement(SyncInterval, { seconds })));
+  expect(html).toBe(`<p class="sync-interval">Dashboard data are synced every ${duration}.</p>`);
+});
 
 test('opens the whole map when the dashboard first renders with connected players', () => {
   const characters = [{ name: 'Alex', x: 10, y: 20, z: null, stats: unavailable }];

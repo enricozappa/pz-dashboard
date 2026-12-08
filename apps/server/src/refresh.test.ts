@@ -7,42 +7,51 @@ import type { Sources } from './sources.ts';
 test.each([
   ['mock', 5, 10], ['live', 30, 60]
 ] as const)('uses %s refresh defaults and accepts independent overrides in whole seconds', (mode, browser, backend) => {
-  expect(readRefreshSettings({}, mode)).toEqual({ BROWSER_REFRESH_SECONDS: browser, BACKEND_REFRESH_SECONDS: backend });
+  const defaults = { BROWSER_REFRESH_SECONDS: browser, BACKEND_REFRESH_SECONDS: backend, IDLE_REFRESH_SECONDS: 300 };
+  expect(readRefreshSettings({}, mode)).toEqual(defaults);
   expect(readRefreshSettings({ BROWSER_REFRESH_SECONDS: '45' }, mode))
-    .toEqual({ BROWSER_REFRESH_SECONDS: 45, BACKEND_REFRESH_SECONDS: backend });
+    .toEqual({ ...defaults, BROWSER_REFRESH_SECONDS: 45 });
   expect(readRefreshSettings({ BACKEND_REFRESH_SECONDS: '20' }, mode))
-    .toEqual({ BROWSER_REFRESH_SECONDS: browser, BACKEND_REFRESH_SECONDS: 20 });
+    .toEqual({ ...defaults, BACKEND_REFRESH_SECONDS: 20 });
+  expect(readRefreshSettings({ IDLE_REFRESH_SECONDS: '90' }, mode)).toEqual({ ...defaults, IDLE_REFRESH_SECONDS: 90 });
   for (const invalid of ['', '0', '-1', '2.5', 'soon', '2147484']) {
     expect(() => readRefreshSettings({ BROWSER_REFRESH_SECONDS: invalid }, mode)).toThrow();
     expect(() => readRefreshSettings({ BACKEND_REFRESH_SECONDS: invalid }, mode)).toThrow();
+    expect(() => readRefreshSettings({ IDLE_REFRESH_SECONDS: invalid }, mode)).toThrow();
   }
 });
 
-test('a failed live startup sync retries only on a later tick with a viewer', async () => {
+test('a failed live startup retries on the idle schedule and shares the in-flight sync with returning viewers', async () => {
   vi.useFakeTimers();
   const store = createSnapshotStore('live');
-  let failStartup!: (error: Error) => void;
-  const startup = new Promise<Sources>((_, reject) => { failStartup = reject; });
-  const load = vi.fn().mockReturnValueOnce(startup).mockResolvedValue({ ini: 'Mods=Demo' });
+  let finishIdle!: (data: Sources) => void;
+  const pending = new Promise<Sources>(resolve => { finishIdle = resolve; });
+  const load = vi.fn().mockRejectedValueOnce(new Error()).mockReturnValueOnce(pending).mockResolvedValue({});
   const schedule = vi.fn();
-  let visible = false;
-  const stop = startRefresh('live', 1000, async () => store.update(await load()), () => store.update({}), () => visible, schedule);
+  let setWatching!: (watching: boolean) => void;
+  const stop = startRefresh('live', 1000, 5500, async () => store.update(await load()), () => store.update({}), {
+    watchViewers(listener) {
+      setWatching = listener;
+      listener(false);
+      return () => {};
+    },
+    publishSchedule: schedule
+  });
   try {
-    visible = true;
-    await vi.advanceTimersByTimeAsync(1000);
-    expect(schedule).toHaveBeenLastCalledWith(Date.now() + 1000, true);
+    await vi.advanceTimersByTimeAsync(5499);
     expect(load).toHaveBeenCalledTimes(1);
-    failStartup(new Error());
-    await vi.advanceTimersByTimeAsync(0);
-    expect(schedule).toHaveBeenLastCalledWith(Date.now() + 1000, false);
     expect(store.read()).toBeUndefined();
-    visible = false;
-    await vi.advanceTimersByTimeAsync(1000);
-    expect(load).toHaveBeenCalledTimes(1);
-    visible = true;
-    await vi.advanceTimersByTimeAsync(1000);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(schedule).toHaveBeenLastCalledWith(Date.now() + 500, true);
+    setWatching(true);
+    await vi.advanceTimersByTimeAsync(500);
     expect(load).toHaveBeenCalledTimes(2);
+    finishIdle({ ini: 'Mods=Demo' });
+    await vi.advanceTimersByTimeAsync(0);
     expect(store.read()?.mods).toMatchObject({ state: 'fresh', value: ['Demo'] });
+    expect(schedule).toHaveBeenLastCalledWith(Date.now() + 1000, false);
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(load).toHaveBeenCalledTimes(3);
   } finally {
     stop();
     vi.useRealTimers();
@@ -60,7 +69,10 @@ test('waits for the timer, skips overlapping refreshes and recovers on a later t
   const schedule = vi.fn();
   const intervalMs = 17_000;
   const initialTick = Date.now() + intervalMs;
-  const stop = startRefresh('mock', intervalMs, async () => update(await load()), () => update({}), () => true, schedule);
+  const stop = startRefresh('mock', intervalMs, 300_000, async () => update(await load()), () => update({}), {
+    watchViewers(listener) { listener(true); return () => {}; },
+    publishSchedule: schedule
+  });
   try {
     expect(load).not.toHaveBeenCalled();
     expect(schedule).toHaveBeenLastCalledWith(initialTick, false);

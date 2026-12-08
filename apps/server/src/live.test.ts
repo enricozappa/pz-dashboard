@@ -1,5 +1,6 @@
 import { Client, FileInfo, FileType } from 'basic-ftp';
 import { Readable } from 'node:stream';
+import { stripVTControlCharacters } from 'node:util';
 import { pipeline } from 'node:stream/promises';
 import { expect, test, vi } from 'vitest';
 import { createLiveRefresh } from './live.ts';
@@ -71,14 +72,14 @@ test('reports the transport and FTP rejection without leaking upstream messages 
   const access = vi.spyOn(Client.prototype, 'access').mockRejectedValue(
     Object.assign(new Error('private host and upstream response'), { code: 502 })
   );
-  const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+  const error = vi.spyOn(console, 'error').mockImplementation(() => {});
   const info = vi.spyOn(console, 'info').mockImplementation(() => {});
   try {
     const sync = createLiveRefresh({ secure: true, host: 'private.invalid', user: 'private-login', password: 'private-password' }, createSnapshotStore('live'));
     expect(await sync()).toBeUndefined();
     expect(access).toHaveBeenCalledTimes(1);
     expect(info.mock.calls).toEqual([[expect.stringMatching(/^\S+Z Connecting to the game server \(explicit FTPS\)\.$/)]]);
-    expect(warn.mock.calls).toEqual([[expect.stringMatching(/^\S+Z FTP refresh incomplete during connection or login \(explicit FTPS, FTP 502\)\.$/)]]);
+    expect(error.mock.calls.map(([line]) => stripVTControlCharacters(line))).toEqual([expect.stringMatching(/^\S+Z FTP refresh incomplete during connection or login \(explicit FTPS, FTP 502\)\.$/)]);
   } finally {
     vi.restoreAllMocks();
   }

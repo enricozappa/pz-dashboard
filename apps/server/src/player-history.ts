@@ -68,7 +68,7 @@ export function openPlayerHistory() {
         continue;
       }
       if (!saved) {
-        logEvent('One FTP player history copy is invalid.', 'warn');
+        logEvent('One FTP player history copy is invalid.', 'error');
       } else if (!newest || saved.generation > newest.generation) {
         newest = saved;
         nextSlot = 1 - slot;

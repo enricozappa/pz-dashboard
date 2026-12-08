@@ -51,6 +51,6 @@ export function createBatchReader() {
       await new Promise(resolve => setTimeout(resolve, Math.min(2000, deadline - Date.now())));
       await collect(files, result);
     }
-    if (pending.size) logEvent(`FTP polling ended with ${pending.size} of ${batch.length} requests unresolved.`, 'warn');
+    if (pending.size) logEvent(`FTP polling ended with ${pending.size} of ${batch.length} requests unresolved.`, 'error');
   };
 }

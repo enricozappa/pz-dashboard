@@ -85,7 +85,7 @@ All responses were present on the first poll. Only the three test-owned response
 
 ## Live dashboard validation, November 25, 2026
 
-Using the backend schedule in effect on November 25, the running Express application produced fresh snapshots at 08:41:24.367 and 08:46:24.776 UTC, 300.409 seconds apart. Both reported one connected character with matched stats and 42 skills, six configured mods, six Workshop IDs and 699 explored cells. Both API responses matched the public schema, including the set of returned fields. For the current timer settings, see [Live refresh](../README.md#live-refresh).
+Using the backend schedule in effect on November 25, the running Express application produced fresh snapshots at 08:41:24.367 and 08:46:24.776 UTC, 300.409 seconds apart. Both reported one connected character with matched stats and 42 skills, six configured mods, six Workshop IDs and 699 explored cells. Both API responses matched the public schema, including the set of returned fields. The current dashboard uses separate intervals for watched syncs, idle syncs and browser cache reads. [Current refresh settings](../README.md#live-refresh)
 
 In Chrome, the character name, X/Y coordinates, zombie kills, survival hours and all 42 skill levels and XP values matched the live snapshot. The native skill disclosure opened and displayed its table. The displayed mods, Workshop IDs, build B42 and world source date also matched. The world source timestamp was 2026-11-20T10:50:26.409136 with no timezone supplied. The observed session supplied no Z coordinate. This comparison predates the positive-XP display filter added in commit `42da054`.
 

@@ -12,6 +12,7 @@ export function loadProjectEnv() {
 export function readRefreshSettings(env: NodeJS.ProcessEnv, mode: Dashboard['mode']) {
   return z.object({
     BROWSER_REFRESH_SECONDS: refreshSecondsSchema.default(mode === 'mock' ? defaultBrowserRefreshSeconds : 30),
-    BACKEND_REFRESH_SECONDS: refreshSecondsSchema.default(mode === 'mock' ? 10 : 60)
+    BACKEND_REFRESH_SECONDS: refreshSecondsSchema.default(mode === 'mock' ? 10 : 60),
+    IDLE_REFRESH_SECONDS: refreshSecondsSchema.default(300)
   }).parse(env);
 }

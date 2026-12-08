@@ -1,10 +1,10 @@
 import { useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { QueryClient, QueryClientProvider, useQuery } from '@tanstack/react-query';
-import { browserRefreshHeader, dashboardSchema, defaultBrowserRefreshSeconds, refreshSecondsSchema } from '@pz/shared';
+import { backendRefreshHeader, browserRefreshHeader, dashboardSchema, defaultBrowserRefreshSeconds, refreshSecondsSchema } from '@pz/shared';
 import { Overview } from './overview.tsx';
 import { SyncStatus } from './sync-status.tsx';
-import { SyncCountdown } from './countdown.tsx';
+import { SyncInterval } from './sync-interval.tsx';
 import './style.css';
 
 const client = new QueryClient();
@@ -12,12 +12,15 @@ class SnapshotUnavailable extends Error {}
 
 function App() {
   const [refreshSeconds, setRefreshSeconds] = useState(defaultBrowserRefreshSeconds);
+  const [backendSeconds, setBackendSeconds] = useState<number>();
   const query = useQuery({
     queryKey: ['dashboard'],
     queryFn: async ({ signal }) => {
       const response = await fetch('/api/v1/dashboard', { signal });
       const interval = refreshSecondsSchema.safeParse(response.headers.get(browserRefreshHeader));
       if (interval.success) setRefreshSeconds(interval.data);
+      const backendInterval = refreshSecondsSchema.safeParse(response.headers.get(backendRefreshHeader));
+      if (backendInterval.success) setBackendSeconds(backendInterval.data);
       if (response.status === 503) throw new SnapshotUnavailable('Waiting for a server snapshot.');
       if (!response.ok) throw new Error('Dashboard unavailable.');
       return dashboardSchema.parse(await response.json());
@@ -45,7 +48,7 @@ function App() {
         </div>
         <h1>Server overview</h1>
         {query.data && <SyncStatus data={query.data} disconnected={query.isError}/>}
-        <SyncCountdown/>
+        <SyncInterval seconds={backendSeconds}/>
       </div>
       {query.data
         ? <Overview data={query.data} disconnected={query.isError}/>

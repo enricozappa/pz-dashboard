@@ -20,7 +20,7 @@ async function readOptional<T>(source: string, read: () => Promise<T>) {
   try {
     return await read();
   } catch (error) {
-    logEvent(`FTP refresh could not read ${source} (${failureCode(error)}).`, 'warn');
+    logEvent(`FTP refresh could not read ${source} (${failureCode(error)}).`, 'error');
     return undefined;
   }
 }
@@ -59,7 +59,7 @@ export function createLiveRefresh(options: AccessOptions, store: ReturnType<type
       try {
         await store.history.persist(historyFiles);
       } catch (error) {
-        logEvent(`FTP player history save incomplete (${failureCode(error)}). The next sync will retry.`, 'warn');
+        logEvent(`FTP player history save incomplete (${failureCode(error)}). The next sync will retry.`, 'error');
       }
       if (marker) {
         result.restartMs = marker.timestamp;
@@ -71,7 +71,7 @@ export function createLiveRefresh(options: AccessOptions, store: ReturnType<type
         result.gameVersion = versionForBoot?.version;
       }
     } catch (error) {
-      logEvent(`FTP refresh incomplete during ${stage} (${transport}, ${failureCode(error)}).`, 'warn');
+      logEvent(`FTP refresh incomplete during ${stage} (${transport}, ${failureCode(error)}).`, 'error');
     } finally {
       clearTimeout(deadline);
       client.close();
