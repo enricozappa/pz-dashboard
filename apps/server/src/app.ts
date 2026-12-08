@@ -14,7 +14,11 @@ export function createApp(read: () => Dashboard | undefined, browserRefreshSecon
     const remainingMs = Math.max(0, nextTick - Date.now());
     res.write(`event: schedule\ndata: ${JSON.stringify({ remainingMs, syncing })}\n\n`);
   }
-  app.use(helmet({ contentSecurityPolicy: { directives: { scriptSrc: ["'self'"], styleSrc: ["'self'"] } } }));
+  app.use(helmet({ contentSecurityPolicy: { directives: {
+    scriptSrc: ["'self'", 'https://static.cloudflareinsights.com/beacon.min.js'],
+    connectSrc: ["'self'", 'https://cloudflareinsights.com'],
+    styleSrc: ["'self'"]
+  } } }));
   app.use('/api', (_req, res, next) => {
     res.set('Cache-Control', 'no-store');
     next();
