@@ -213,3 +213,19 @@ test('groups stale sections by observation time and preserves older character st
   expect(onlyStatsStale).toContain(`Stats for Alex · Last observed <time dateTime="${earlier}">`);
   expect(onlyStatsStale).toContain('<summary><h2>Players<span> (1 connected)</span></h2></summary>');
 });
+
+test('ranks saved and current players together, keeping missing kills below zero', () => {
+  const player = { name: 'Alex', x: 1, y: 1, z: null, stats: unavailable };
+  const stats = (zombieKills: number) => ({
+    state: 'fresh' as const, at, value: { zombieKills, hoursSurvived: 1, skills: [] }
+  });
+  const html = render({ ...empty, players: { state: 'fresh', at, value: { count: 2,
+    characters: [player, { ...player, name: 'Sam', stats: stats(0) }] } },
+    lastSeenPlayers: [{ ...player, name: 'Jamie', lastSeenAt: at, stats: stats(100000) }]
+  }).split('id="leaderboard"')[1].split('</section>')[0];
+  const crown = ' <span role="img" aria-label="First place">👑</span>';
+  expect(html).toContain('<td>Jamie' + crown + '</td>');
+  expect(html.match(/👑/g)).toHaveLength(1);
+  expect([...html.replace(crown, '').matchAll(/<tr><td>([^<]+)<\/td><td>([^<]+)<\/td><\/tr>/g)].map(row => row.slice(1)))
+    .toEqual([['Jamie', '100,000'], ['Sam', '0'], ['Alex', 'Unavailable']]);
+});

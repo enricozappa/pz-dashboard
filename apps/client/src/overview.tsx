@@ -62,6 +62,24 @@ function Character({ character, lastSeenAt }: { character: Roster['characters'][
   </article>;
 }
 
+function Leaderboard({ players, lastSeenPlayers }: Pick<Dashboard, 'players' | 'lastSeenPlayers'>) {
+  const entries = [...(players.value?.characters ?? []), ...lastSeenPlayers]
+    .map(player => ({ name: player.name, kills: player.stats.value?.zombieKills }))
+    .sort((a, b) => (b.kills ?? -1) - (a.kills ?? -1) || a.name.localeCompare(b.name, 'en'));
+
+  return <section className="panel leaderboard" id="leaderboard">
+    <h2>Leaderboard</h2>
+    {entries.length ? <div className="leaderboard-list" role="region" aria-label="Player rankings" tabIndex={0}>
+      <table aria-label="Leaderboard">
+        <thead><tr><th scope="col">Player</th><th scope="col" aria-sort="descending">Zombie kills</th></tr></thead>
+        <tbody>{entries.map(({ name, kills }, index) => <tr key={JSON.stringify([name, index])}>
+          <td>{name}{index === 0 && kills !== undefined && <> <span role="img" aria-label="First place">👑</span></>}</td><td>{kills === undefined ? 'Unavailable' : formatWholeStat(kills)}</td>
+        </tr>)}</tbody>
+      </table>
+    </div> : <p className="secondary">{players.value ? 'No players recorded yet.' : 'Player information is unavailable.'}</p>}
+  </section>;
+}
+
 function ConfigList({ label, section }: { label: string; section: Observation<string[]> }) {
   return <div><h3>{label}</h3>
     {section.value?.length
@@ -123,13 +141,14 @@ export function Overview({ data, disconnected }: { data: Dashboard; disconnected
           <div><dt>World source date</dt><dd>{worldDate ?? 'Unavailable'}</dd></div>
         </dl>
       </section>
+      <Leaderboard players={players} lastSeenPlayers={data.lastSeenPlayers}/>
+      <section className="panel config" id="mods">
+        <h2>Mod configuration</h2>
+        <div className="config-lists">
+          <ConfigList label="Mod IDs" section={mods}/>
+          <ConfigList label="Workshop IDs" section={workshopIds}/>
+        </div>
+      </section>
     </div>
-    <section className="panel config" id="mods">
-      <h2>Mod configuration</h2>
-      <div className="config-lists">
-        <ConfigList label="Mod IDs" section={mods}/>
-        <ConfigList label="Workshop IDs" section={workshopIds}/>
-      </div>
-    </section>
   </>;
 }

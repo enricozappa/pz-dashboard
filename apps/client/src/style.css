@@ -41,8 +41,8 @@ h1 { margin: .5rem 0 .7rem; font: 760 clamp(2.5rem, 5.2vw, 4.45rem)/1.05 "Barlow
 .dot { display: inline-block; width: .55rem; height: .55rem; background: #588038; border-radius: 100%; margin-right: .6rem; vertical-align: middle; }
 .accent { color: #3d652c; }
 .columns, .config-lists { display: grid; gap: 1.2rem; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); }
-.columns, .config, .message { margin-top: 1.2rem; }
-.columns { grid-template-areas: "players world" "map map"; }
+.columns, .message { margin-top: 1.2rem; }
+.columns { grid-template-areas: "players world" "map map" "leaderboard mods"; }
 .columns > #world { grid-area: world; }
 .panel { padding: clamp(1.2rem, 2.5vw, 1.85rem); border: 1px solid var(--line); background: #fff; border-radius: .4rem; min-width: 0; scroll-margin-top: 1rem; }
 h2 { font-size: 1.42rem; font-weight: 720; letter-spacing: -.04em; line-height: 1.25; margin-bottom: 1.1rem; }
@@ -64,7 +64,7 @@ summary:hover { background: #e5ebdb; }
 summary span { font: .87rem var(--mono); }
 .skill-list { margin-top: .75rem; max-height: clamp(12rem, 42vh, 20rem); overflow: auto; }
 .skill-list table { width: 100%; border-collapse: separate; border-spacing: 0; }
-.skill-list thead th { position: sticky; top: 0; background: #f6f7f1; }
+.skill-list thead th, .leaderboard thead th { position: sticky; top: 0; background: #f6f7f1; }
 th, td { padding: .45rem; text-align: right; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
 th:first-child { text-align: left; }
 .rows > div { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; padding: .55rem 0; border-top: 1px solid var(--line); }
@@ -72,13 +72,19 @@ th:first-child { text-align: left; }
 .tags { display: flex; flex-wrap: wrap; gap: .4rem; margin-top: .6rem; }
 .tags li { padding: .2rem .55rem; border: 1px solid var(--line); background: #f6f7f1; border-radius: .2rem; overflow-wrap: anywhere; max-width: 100%; }
 .notice { width: fit-content; max-width: 100%; padding: .8rem 1rem; border-radius: .25rem; color: #704608; background: #fff1ce; font-size: .9rem; overflow-wrap: anywhere; }
+.config { grid-area: mods; align-self: start; }
+.leaderboard { grid-area: leaderboard; align-self: start; }
+.leaderboard table { width: 100%; }
+.leaderboard td:first-child { text-align: left; }
+.leaderboard th:first-child, .leaderboard td:first-child { font-family: "Inter", "Segoe UI", sans-serif; }
 .map-panel { grid-area: map; }
 .map-panel > summary, .roster-panel > summary { padding: .35rem 0; background: none; color: inherit; font-size: 1.3rem; }
 .roster-panel { grid-area: players; align-self: start; }
 .roster-panel > summary h2 { display: inline; }
 .roster-panel > summary span { color: var(--muted); }
 .roster-panel > :not(summary) { margin-top: 1rem; }
-.player-list { max-height: min(24rem, 48svh); overflow-y: auto; padding-inline: .3rem; scroll-padding-top: 2.5rem; }
+.player-list, .leaderboard-list { max-height: min(24rem, 48svh); overflow-y: auto; }
+.player-list { padding-inline: .3rem; scroll-padding-top: 2.5rem; }
 .player-list > section + section { margin-top: 1rem; }
 .roster-group {
   position: sticky;
@@ -124,7 +130,7 @@ th:first-child { text-align: left; }
 .map-caption { margin-top: .5rem; color: var(--muted); font-size: .88rem; }
 .map-content p button { text-decoration: underline; }
 @media (max-width: 48rem) {
-  .columns { grid-template-columns: minmax(0, 1fr); grid-template-areas: "players" "map" "world"; }
+  .columns { grid-template-columns: minmax(0, 1fr); grid-template-areas: "players" "map" "world" "leaderboard" "mods"; }
   .map-plot { min-height: clamp(18rem, 40svh, 22.5rem); }
   .metrics { grid-template-columns: repeat(2, 1fr); }
   .metrics > div:nth-child(3) { border-left: 0; }

@@ -8,6 +8,8 @@ This project is a public, read-only dashboard for a Project Zomboid Build 42 ser
 
 As you scroll the roster, the green **Online players** or red **Previously seen** heading stays visible for its group. Previously seen players appear most recently seen first, with their latest stats. Expand **Relevant skills** to see skill names and levels. The map shows their last known positions. Returning players move back to the connected list. Idle syncs also record sightings while all dashboard tabs are hidden or closed. A player who joins and leaves between syncs can go unobserved.
 
+**Leaderboard** ranks connected and previously seen players together by their latest recorded zombie kills. A crown marks first place. Tied scores appear in alphabetical order. Players without a recorded count appear last. Long rankings scroll within the panel, with the column headings always visible.
+
 ## Run locally
 
 Use Node.js 24.x. From the repository root, install the workspace dependencies and start a preview at [localhost:3000](http://localhost:3000).
@@ -24,7 +26,7 @@ The default preview has 12 connected and 8 previously seen synthetic survivors a
 
 **World map** opens by default and shows the latest observed character positions on an isometric ground map of Knox Country. Select its heading to collapse or reopen it. Connected players have green markers. Red markers show last-known positions. Click or tap a red marker to see the player’s name and last-seen time. When markers overlap, the map lists their names and X/Y coordinates below it. Use **Center on** to follow a character, or choose **Whole map** to see the 12 cities and towns marked at their in-game positions.
 
-Drag with the mouse or one finger to pan. Zoom with the mouse wheel, a two-finger pinch, or the **+** and **−** buttons. On mobile, the taller map sits directly below **Players**, followed by **Server & world** and **Mod configuration**. Larger player markers are easier to tap. Zoom in to reveal town names where the labels are crowded.
+Drag with the mouse or one finger to pan. Zoom with the mouse wheel, a two-finger pinch, or the **+** and **−** buttons. On mobile, the taller map sits directly below **Players**, followed by **Server & world**, **Leaderboard** and **Mod configuration**. Larger player markers are easier to tap. Zoom in to reveal town names where the labels are crowded.
 
 The same Node process serves the dashboard, API, and bundled map in mock and live mode. Player markers update with each roster snapshot. If the game's terrain or town annotations change, regenerate the map asset and rebuild. [Map update instructions](docs/isometric-map.md#update-the-base-map)
 
