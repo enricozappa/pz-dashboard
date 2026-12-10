@@ -94,3 +94,9 @@ In Chrome, the character name, X/Y coordinates, zombie kills, survival hours and
 The game reported `42.22.2` in both the console and debug logs. The JSON API ready marker was `2026-11-26T05:10:44.839Z`, three milliseconds after the game logged that it was listening. This correlation supports using the marker as the time the game became ready. Commit `a176fff` records the observation and implements the dashboard fields.
 
 The backend reads the version from the first 64 KiB of the console log and caches it for that ready marker. It derives uptime in whole seconds from the marker to the timestamp in a successful mod status response. The host's world metadata follows a separate clock. Its update cadence and the relationship between its source date and the FTP file modification time remain unverified.
+
+## World exploration follow-up, December 10, 2026
+
+The maintainer opened **Save Backups** in the G-Portal panel without starting a backup and then saw the dashboard count rise from 699 to 898 explored cells. The observation records the sequence of events. The host’s automatic refresh schedule and any other update triggers remain unknown.
+
+With the dashboard’s default reference total of 4,065 cells, the later count corresponds to **22.1%** under **Map explored (est.)**. [Metric definition](../PROJECT_SPEC.md#configuration-and-metadata)

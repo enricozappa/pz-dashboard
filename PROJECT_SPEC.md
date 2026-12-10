@@ -22,7 +22,7 @@ The responsive dashboard shows the following observations.
 - **Leaderboard** sits to the left of **Mod configuration** on wider screens. The table grows with its rows up to the same height limit as the player list. Beyond that limit, rows scroll beneath the fixed **Player** and **Zombie kills** headings. A crown marks the first player with a recorded score. Show public names and the latest recorded zombie kills for connected and previously seen players in a single list, sorted by descending kills and then by name. Place unavailable counts last.
 - Character skills. The API keeps all validated skills with public names. Each character’s gray **Relevant skills** disclosure counts and shows skills with positive XP, sorted by descending level and then descending XP. Filtering and sorting use the original XP values. Each row displays the skill name and level. Long tables scroll, and a character with stats but no positive-XP skills shows “No skills with XP.”
 - Configured mods and Workshop IDs.
-- Reported explored cells, with the source date if known.
+- Estimated map exploration as a percentage of the configured map size, with the source date if known.
 - Last game-server restart and uptime, if verified.
 - Last successful synchronization and clear loading, empty, stale and unavailable states.
 
@@ -119,7 +119,11 @@ Read these known paths as needed during refreshes, preferably over the same cont
 | `Lua/jsonapi-resp-init.json` | The JSON API mod's ready timestamp in epoch milliseconds, written during `OnServerStarted` |
 | `server-console.txt` | The game's startup version line in the first 64 KiB |
 
-**World source date** shows G-Portal's `active.stats.modified` timestamp alongside the reported explored-cell count. The API preserves the original timestamp. The dashboard displays the date and time to whole seconds and includes a timezone only when the source supplies one. **Last successful sync** records when the backend last refreshed at least one dashboard section. The source date can stay the same across many syncs. The in-game clock has no verified source in this MVP.
+**Map explored (est.)** uses the raw count in `world.value.exploredCells` and the reference total in the public snapshot’s `mapTotalCells`. The backend reads `MAP_TOTAL_CELLS` from the root `.env` at startup in mock and live mode. It accepts a positive whole number and defaults to 4,065, a published count for vanilla Build 42. The exact total for the installed build and G-Portal’s cell counting method remain unverified. [Build 42 map export](https://github.com/hcbt/zmap)
+
+The client divides the reported count by the reference total and displays the percentage with at most one decimal place, capped at 100%. For example, 898 out of 4,065 displays as **22.1%**. A confirmed zero displays as **0%** and a missing count displays as **Unavailable**.
+
+**World source date** shows G-Portal’s `active.stats.modified` timestamp for the reported count. The API preserves the original timestamp. The dashboard displays the date and time to whole seconds and includes a timezone only when the source supplies one. **Last successful sync** records when the backend last refreshed at least one dashboard section. The source date can stay the same across many syncs. The in-game clock has no verified source in this MVP.
 
 During the scheduled FTP sync, read the ready marker on the same connection used for the mod batch. Cache the version from the console header for that startup. Read the header as the final transfer when a validated marker has no cached version. Retry a missing version on the next eligible sync. A changed marker invalidates the previous boot's version and uptime.
 

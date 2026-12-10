@@ -1,3 +1,4 @@
+import { defaultMapTotalCells } from '@pz/shared';
 import { z } from 'zod';
 import { createApp } from './app.ts';
 import { loadProjectEnv, readRefreshSettings } from './config/env.ts';
@@ -15,7 +16,8 @@ function main() {
   const env = loadProjectEnv();
   const mode = live ? 'live' : 'mock';
   const { BROWSER_REFRESH_SECONDS, BACKEND_REFRESH_SECONDS, IDLE_REFRESH_SECONDS } = readRefreshSettings(env, mode);
-  const store = createSnapshotStore(mode);
+  const mapTotalCells = z.coerce.number().int().positive().default(defaultMapTotalCells).parse(env.MAP_TOTAL_CELLS);
+  const store = createSnapshotStore(mode, undefined, mapTotalCells);
   const sync = live ? createLiveRefresh(ftpsOptions(env), store) : () => store.update(mockSource());
   if (!live) {
     store.update(previousMockObservation(), new Date(Date.now() - 3_600_000).toISOString());

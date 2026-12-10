@@ -98,6 +98,9 @@ export function Overview({ data, disconnected }: { data: Dashboard; disconnected
   const presenceStale = isStale(players, disconnected);
   const serverStale = isStale(server, disconnected);
   const serverStatus = server.value ? (serverStale ? 'Last seen online' : 'Online') : 'Unavailable';
+  const exploredCells = world.value?.exploredCells;
+  const exploredShare = exploredCells == null ? 'Unavailable'
+    : Math.min(exploredCells / data.mapTotalCells, 1).toLocaleString('en-US', { style: 'percent', maximumFractionDigits: 1 });
   const worldDate = world.value?.sourceDate?.replace('T', ' ').replace(/\.\d+/, '');
   return <>
     <dl className="metrics">
@@ -105,7 +108,7 @@ export function Overview({ data, disconnected }: { data: Dashboard; disconnected
         {server.value && !serverStale && <i className="dot" aria-hidden="true"/>}{serverStatus}
       </Metric>
       <Metric label={presenceStale ? 'Last observed player count' : 'Connected players'}>{roster?.count ?? 'Unavailable'}</Metric>
-      <Metric label="Reported explored cells">{world.value?.exploredCells?.toLocaleString() ?? 'Unavailable'}</Metric>
+      <Metric label="Map explored (est.)">{exploredShare}</Metric>
       <Metric label="Configured mods">{mods.value?.length ?? 'Unavailable'}</Metric>
     </dl>
     <div className="columns">

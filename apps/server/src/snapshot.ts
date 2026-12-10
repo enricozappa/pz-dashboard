@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { dashboardSchema, type Dashboard, type Observation, type Roster, type Stats } from '@pz/shared';
+import { dashboardSchema, defaultMapTotalCells, type Dashboard, type Observation, type Roster, type Stats } from '@pz/shared';
 import { z } from 'zod';
 import { configuredList, reportedWorld, sessionsSchema, statsSchema, statusSchema, type Sources } from './sources.ts';
 import { openPlayerHistory } from './player-history.ts';
@@ -69,7 +69,7 @@ function redactCharacter<T extends Roster['characters'][number]>(character: T, a
   return name === character.name ? character : { ...character, name };
 }
 
-export function createSnapshotStore(mode: Dashboard['mode'], history = openPlayerHistory()) {
+export function createSnapshotStore(mode: Dashboard['mode'], history = openPlayerHistory(), mapTotalCells = defaultMapTotalCells) {
   let snapshot: Dashboard | undefined;
   let connected = new Set<string>();
 
@@ -151,7 +151,7 @@ export function createSnapshotStore(mode: Dashboard['mode'], history = openPlaye
     const lastSyncedAt = fresh ? at : snapshot?.lastSyncedAt ?? lastSeenPlayers[0]?.lastSeenAt;
     if (lastSyncedAt) {
       snapshot = dashboardSchema.parse({
-        mode, lastSyncedAt, server, players, lastSeenPlayers, mods, workshopIds, world,
+        mode, mapTotalCells, lastSyncedAt, server, players, lastSeenPlayers, mods, workshopIds, world,
         gameVersion, lastRestartAt, uptimeSeconds
       });
     }

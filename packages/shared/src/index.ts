@@ -2,6 +2,7 @@ import { z } from 'zod';
 
 export const browserRefreshHeader = 'X-Dashboard-Refresh-Seconds';
 export const backendRefreshHeader = 'X-Backend-Refresh-Seconds';
+export const defaultMapTotalCells = 4065;
 export const defaultBrowserRefreshSeconds = 5;
 // Both Node and browser timers accept at most a signed 32-bit delay in milliseconds.
 export const refreshSecondsSchema = z.coerce.number().int().positive().max(Math.floor(2_147_483_647 / 1000));
@@ -58,6 +59,7 @@ const worldSchema = z.object({
 export type World = z.infer<typeof worldSchema>;
 
 export const dashboardSchema = z.object({
+  mapTotalCells: z.int().positive().default(defaultMapTotalCells),
   mode: z.enum(['mock', 'live']),
   lastSyncedAt: z.iso.datetime(),
   server: observation(z.literal('online')),

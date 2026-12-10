@@ -27,7 +27,7 @@ Two XML files from `media/maps/Muldraugh, KY/` provided independent geometry for
 | `worldmap.xml` | 6,090,117 | `41f0ff9a52766746abcf76531fa5b1cb48cd09dc26073e3c17cd077f23c6c452` |
 | `streets.xml` | 307,928 | `af02b646f166cdbd3e47d37589701d845463b777668ac1088cb40f87e2140310` |
 
-The first file contains 1,152 XML cells with 9,584 building features, 3,369 highway features, 577 water features and 217 railway features. The second contains 1,098 street records with centerlines in absolute game coordinates. The host also lists a separate forest layer. The explored-cell count in the dashboard is a different observation and supplies no geometry.
+The first file contains 1,152 XML cells with 9,584 building features, 3,369 highway features, 577 water features and 217 railway features. The second contains 1,098 street records with centerlines in absolute game coordinates. The host also lists a separate forest layer. The 1,152 XML cells group the features drawn on the map. **Map explored (est.)** uses G-Portal’s reported explored cells and a separately configured reference total, which defaults to 4,065. The metadata supplies only a count, so it cannot identify explored locations on the map. [Exploration metric](../PROJECT_SPEC.md#configuration-and-metadata)
 
 On November 29, a read-only inspection of `worldmap-annotations.lua` in that same directory identified 12 `text-town` records. Their coordinates are absolute game positions. For example, the game labels West Point at (11654, 6864) and Louisville at (13077, 2238). The converter packages their English names, coordinates and relative label scales. [The Indie Stone’s map annotation notes](https://theindiestone.com/forums/topic/85775-42110-unstable-released/)
 

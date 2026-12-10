@@ -11,7 +11,7 @@ import geometryUrl from '../knox-country.json?url';
 const at = '2026-11-25T08:00:00.000Z';
 const unavailable = { state: 'unavailable', value: null, at: null } as const;
 const empty: Dashboard = {
-  mode: 'mock', lastSyncedAt: at, gameVersion: unavailable, lastRestartAt: unavailable, uptimeSeconds: unavailable,
+  mapTotalCells: 4065, mode: 'mock', lastSyncedAt: at, gameVersion: unavailable, lastRestartAt: unavailable, uptimeSeconds: unavailable,
   server: { state: 'fresh', value: 'online', at },
   players: { state: 'fresh', at, value: { count: 0, characters: [] } },
   lastSeenPlayers: [],
@@ -228,4 +228,12 @@ test('ranks saved and current players together, keeping missing kills below zero
   expect(html.match(/👑/g)).toHaveLength(1);
   expect([...html.replace(crown, '').matchAll(/<tr><td>([^<]+)<\/td><td>([^<]+)<\/td><\/tr>/g)].map(row => row.slice(1)))
     .toEqual([['Jamie', '100,000'], ['Sam', '0'], ['Alex', 'Unavailable']]);
+});
+
+test.each([
+  [898, 4065, '22.1%'], [898, 2000, '44.9%'], [0, 4065, '0%'], [5000, 4065, '100%'], [null, 4065, 'Unavailable']
+] as const)('displays the estimated explored share for %s cells out of %i', (exploredCells, mapTotalCells, expected) => {
+  const html = render({ ...empty, mapTotalCells, world: { state: 'fresh', at,
+    value: { exploredCells, build: 'B42', sourceDate: null } } });
+  expect(html).toContain(`<dt>Map explored (est.)</dt><dd class="">${expected}</dd>`);
 });

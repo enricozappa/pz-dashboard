@@ -4,7 +4,9 @@
 
 This project is a public, read-only dashboard for a Project Zomboid Build 42 server. It shows connected characters, coordinates and zombie kills.
 
-**Server & world** shows **Game build** from world metadata and **Game version** when verified. The panel also shows explored cells, the world source date, when the server became ready, and uptime at the last successful status observation. Mod IDs and Workshop IDs are listed separately.
+**Server & world** shows **Game build** from world metadata and **Game version** when verified. The panel also shows the world source date, when the server became ready, and uptime at the last successful status observation. Mod IDs and Workshop IDs are listed separately.
+
+**Map explored (est.)** shows the share of the map explored as of the **World source date**. For example, 898 explored cells out of the default 4,065 display as **22.1%**. To use a different reference total, set `MAP_TOTAL_CELLS` in the root `.env` and restart the backend.
 
 As you scroll the roster, the green **Online players** or red **Previously seen** heading stays visible for its group. Previously seen players appear most recently seen first, with their latest stats. Expand **Relevant skills** to see skill names and levels. The map shows their last known positions. Returning players move back to the connected list. Idle syncs also record sightings while all dashboard tabs are hidden or closed. A player who joins and leaves between syncs can go unobserved.
 
