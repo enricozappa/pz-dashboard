@@ -81,9 +81,11 @@ const survivors = [
     skills: { PlantScavenging: skill(5, 2180), Trapping: skill(4, 935), Sneak: skill(3, 525) } }
 ].map((survivor, index) => ({ ...survivor, username: `mock-account-${index + 1}` }));
 
-export function mockSource(): Sources {
-  const players = survivors.map(({ username, name, x, y }) => ({ username, name, x, y }));
-  const stats = survivors.map(({ username, name, zombieKills, hoursSurvived, skills }) =>
+const connectedSurvivors = survivors.slice(0, 12);
+
+export function mockSource(roster = connectedSurvivors): Sources {
+  const players = roster.map(({ username, name, x, y }) => ({ username, name, x, y }));
+  const stats = roster.map(({ username, name, zombieKills, hoursSurvived, skills }) =>
     ({ username, name, zombieKills, hoursSurvived, skills }));
   return {
     sessions: { ...sessions, response: { playerCount: players.length, players } },
@@ -97,4 +99,9 @@ export function mockSource(): Sources {
     ].join('\n'),
     metadata: { active: { stats: { build: 'B42', exploredCells: 64, modified: '2023-11-14T18:30:00' } } }
   };
+}
+
+export function previousMockObservation() {
+  const source = mockSource(survivors.slice(12));
+  return { sessions: source.sessions, playerstats: source.playerstats };
 }

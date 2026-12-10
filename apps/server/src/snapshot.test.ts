@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { mockSource } from './mock.ts';
+import { mockSource, previousMockObservation } from './mock.ts';
 import sessions from '../../../docs/fixtures/admin-session/sessions.json' with { type: 'json' };
 import stats from '../../../docs/fixtures/admin-session/playerstats.json' with { type: 'json' };
 import status from '../../../docs/fixtures/admin-session/status.json' with { type: 'json' };
@@ -117,9 +117,24 @@ test('preserves timestamps and labels the last observed roster stale after a fai
     players: { state: 'stale', at: first }
   });
   const characters = state.read()!.players.value!.characters;
-  expect(characters).toHaveLength(20);
+  expect(characters).toHaveLength(12);
   for (const character of characters) {
     expect(character.stats).toMatchObject({ state: 'stale', at: first, value: { zombieKills: expect.any(Number) } });
+  }
+});
+
+test('keeps eight mock survivors offline across refreshes', () => {
+  const state = store();
+  state.update(previousMockObservation(), first);
+  state.update(mockSource(), second);
+  state.update(mockSource());
+  const snapshot = state.read()!;
+  const online = snapshot.players.value!.characters.map(player => player.name);
+  expect(online).toHaveLength(12);
+  expect(snapshot.lastSeenPlayers).toHaveLength(8);
+  for (const player of snapshot.lastSeenPlayers) {
+    expect(online).not.toContain(player.name);
+    expect(player.lastSeenAt).toBe(first);
   }
 });
 
