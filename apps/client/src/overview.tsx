@@ -40,9 +40,6 @@ function Character({ character, lastSeenAt }: { character: Roster['characters'][
       <img className="survivor-avatar" src={survivorAvatar} alt=""/>
       <div><h3>{character.name}</h3>
         {lastSeenAt && <p className="secondary">Last seen <time dateTime={lastSeenAt}>{new Date(lastSeenAt).toLocaleString()}</time></p>}
-        <p className="coordinates">X {character.x} <span>/</span> Y {character.y}
-          {character.z !== null && <> <span>/</span> Z {character.z}</>}
-        </p>
       </div>
     </div>
     <dl className="vitals">
@@ -55,9 +52,9 @@ function Character({ character, lastSeenAt }: { character: Roster['characters'][
       <summary>Relevant skills <span>({skills.length})</span></summary>
       {skills.length ? <div className="skill-list" role="region" aria-label={`Relevant skills for ${character.name}`} tabIndex={0}>
         <table>
-          <thead><tr><th scope="col">Skill</th><th scope="col" aria-sort="descending">Level</th><th scope="col">XP</th></tr></thead>
+          <thead><tr><th scope="col">Skill</th><th scope="col" aria-sort="descending">Level</th></tr></thead>
           <tbody>{skills.map(skill => <tr key={skill.name}>
-            <th scope="row">{skillDisplayName(skill.name)}</th><td>{skill.level}</td><td>{formatWholeStat(skill.xp)}</td>
+            <th scope="row">{skillDisplayName(skill.name)}</th><td>{skill.level}</td>
           </tr>)}</tbody>
         </table>
       </div> : <p>No skills with XP.</p>}
@@ -97,24 +94,26 @@ export function Overview({ data, disconnected }: { data: Dashboard; disconnected
       <details className="panel roster-panel" id="players" open>
         <summary><h2>Players{roster && <span> ({roster.count} {presenceStale ? 'last observed connected' : 'connected'})</span>}</h2></summary>
         <div className="player-list" role="region" aria-label="Player list" tabIndex={0}>
-          <h3 className="roster-group">{presenceStale ? 'Last observed connected players' : 'Connected players'}</h3>
-          {!roster ? <p className="secondary">Player information is unavailable.</p>
-          : roster.count === 0 ? <p className="secondary">{presenceStale ? 'No players were connected at the last observation.' : 'No players are connected.'}</p>
-          : roster.characters.map((character, index) => <Character key={JSON.stringify([character.name, index])}
-              character={character}/>)}
-          {data.lastSeenPlayers.length > 0 && <>
-            <h3 className="roster-group">Previously seen ({data.lastSeenPlayers.length})</h3>
+          <section aria-labelledby="connected-heading">
+            <h3 className="roster-group" id="connected-heading">{presenceStale ? 'Last observed connected players' : 'Online players'}</h3>
+            {!roster ? <p className="secondary">Player information is unavailable.</p>
+            : roster.count === 0 ? <p className="secondary">{presenceStale ? 'No players were connected at the last observation.' : 'No players are connected.'}</p>
+            : roster.characters.map((character, index) => <Character key={JSON.stringify([character.name, index])}
+                character={character}/>)}
+          </section>
+          {data.lastSeenPlayers.length > 0 && <section aria-labelledby="previously-seen-heading">
+            <h3 className="roster-group" id="previously-seen-heading">Previously seen ({data.lastSeenPlayers.length})</h3>
             {data.lastSeenPlayers.map((player, index) => <Character key={JSON.stringify([player.name, index])}
               character={player} lastSeenAt={player.lastSeenAt}/>)}
-          </>}
+          </section>}
         </div>
       </details>
       <PlayerMap players={players} lastSeenPlayers={data.lastSeenPlayers} stale={presenceStale}/>
       <section className="panel" id="world">
         <h2>Server &amp; world</h2>
         <dl className="rows">
-          <div><dt>Reported build</dt><dd>{world.value?.build ?? 'Unavailable'}</dd></div>
-          <div><dt>Exact game version</dt><dd>{data.gameVersion.value ?? 'Unavailable'}</dd></div>
+          <div><dt>Game build</dt><dd>{world.value?.build ?? 'Unavailable'}</dd></div>
+          <div><dt>Game version</dt><dd>{data.gameVersion.value ?? 'Unavailable'}</dd></div>
           <div><dt>Last server restart</dt><dd>{data.lastRestartAt.value
             ? <time dateTime={data.lastRestartAt.value}>{new Date(data.lastRestartAt.value).toLocaleString(undefined, {
                 dateStyle: 'medium', timeStyle: 'long'

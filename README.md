@@ -4,9 +4,9 @@
 
 This project is a public, read-only dashboard for a Project Zomboid Build 42 server. It shows connected characters, coordinates and zombie kills.
 
-The server panel shows the exact game version when available, when the server became ready, and its uptime at the last successful status observation. World metadata includes the reported build, explored cells and the source date. Mod IDs and Workshop IDs are listed separately.
+**Server & world** shows **Game build** from world metadata and **Game version** when verified. The panel also shows explored cells, the world source date, when the server became ready, and uptime at the last successful status observation. Mod IDs and Workshop IDs are listed separately.
 
-**Previously seen** lists players by the last time the dashboard observed them connected, with their last known coordinates and stats. Returning players move back to the connected list. Idle syncs also record sightings while all dashboard tabs are hidden or closed. A player who joins and leaves between syncs can go unobserved.
+As you scroll the roster, the green **Online players** or red **Previously seen** heading stays visible for its group. Previously seen players appear most recently seen first, with their latest stats. Expand **Relevant skills** to see skill names and levels. The map shows their last known positions. Returning players move back to the connected list. Idle syncs also record sightings while all dashboard tabs are hidden or closed. A player who joins and leaves between syncs can go unobserved.
 
 ## Run locally
 
@@ -18,11 +18,11 @@ npm run build
 npm start
 ```
 
-The default preview has 20 synthetic survivors spread across Knox Country and needs no credentials. For development, run `npm run dev:server` and `npm run dev:client` in separate terminals, then open the URL printed by Vite. Its `/api` proxy expects the backend on port 3000.
+The default preview has 12 connected and 8 previously seen synthetic survivors across Knox Country and needs no credentials. For development, run `npm run dev:server` and `npm run dev:client` in separate terminals, then open the URL printed by Vite. Its `/api` proxy expects the backend on port 3000.
 
 ## World map
 
-**World map** opens by default and shows the latest observed character positions on an isometric ground map of Knox Country. Select its heading to collapse or reopen it. Connected players have red markers. Gray markers show last-known positions. Click or tap a gray marker to see the player’s name and last-seen time. When markers overlap, the map lists their names and X/Y coordinates below it. Use **Center on** to follow a character, or choose **Whole map** to see the 12 cities and towns marked at their in-game positions.
+**World map** opens by default and shows the latest observed character positions on an isometric ground map of Knox Country. Select its heading to collapse or reopen it. Connected players have green markers. Red markers show last-known positions. Click or tap a red marker to see the player’s name and last-seen time. When markers overlap, the map lists their names and X/Y coordinates below it. Use **Center on** to follow a character, or choose **Whole map** to see the 12 cities and towns marked at their in-game positions.
 
 Drag with the mouse or one finger to pan. Zoom with the mouse wheel, a two-finger pinch, or the **+** and **−** buttons. On mobile, the taller map sits directly below **Players**, followed by **Server & world** and **Mod configuration**. Larger player markers are easier to tap. Zoom in to reveal town names where the labels are crowded.
 

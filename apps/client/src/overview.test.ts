@@ -54,7 +54,7 @@ test('shows version, localized restart time and observed uptime in the existing 
   const html = render({ ...empty, gameVersion: { state: 'fresh', at, value: '42.22.2' },
     lastRestartAt: { state: 'fresh', at, value: previous },
     uptimeSeconds: { state: 'stale', at: previous, value: 93784 } });
-  expect(html).toContain('<dt>Exact game version</dt><dd>42.22.2</dd>');
+  expect(html).toContain('<dt>Game version</dt><dd>42.22.2</dd>');
   expect(html).toContain('<dt>Last server restart</dt><dd><time dateTime="' + previous + '">');
   expect(html).toContain('<dt>Server uptime</dt><dd>1d 2h 3m 4s</dd>');
   expect(html).toContain('Server uptime · Last observed');
@@ -68,7 +68,7 @@ test.each([
   [100000, '100,000'],
   [112543.9, '112,543'],
   [1000000, '1,000,000']
-])('formats zombie kills and skill XP with the same grouping cutoff (%s)', (value, expected) => {
+])('formats zombie kills with the grouping cutoff (%s)', (value, expected) => {
   const roster: Roster = { count: 1, characters: [{
     name: 'Alex', x: 10, y: 20, z: null,
     stats: { state: 'fresh', at, value: {
@@ -77,7 +77,7 @@ test.each([
   }] };
   const html = render({ ...empty, players: { state: 'fresh', at, value: roster } });
   expect(html).toContain(`<dt>Zombie kills</dt><dd>${expected}</dd>`);
-  expect(html).toContain(`<th scope="row">Fishing</th><td>1</td><td>${expected}</td>`);
+  expect(html).toContain(`<th scope="row">Fishing</th><td>1</td></tr>`);
 });
 
 test.each([

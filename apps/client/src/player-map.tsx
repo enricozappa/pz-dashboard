@@ -191,7 +191,7 @@ function MapView({ players, lastSeenPlayers, stale }: PlayerMapProps) {
       </div>}
     {geometry && <p id="map-navigation-help" className="map-caption">Click or tap a player marker to see who is there. Drag with the mouse or one finger to pan. Zoom with the mouse wheel, a two-finger pinch, or the + and − buttons. Select a character to follow them again.</p>}
     {view && geometry && !visibleCells.length && <p>No mapped cells in this view.</p>}
-    {historyMarkers.length > 0 && <p className="map-caption">Gray markers show where players were last seen.</p>}
+    {historyMarkers.length > 0 && <p className="map-caption">Red markers show where players were last seen.</p>}
     <p className="map-caption">{players.state === 'unavailable' ? 'Connected player positions are unavailable.'
       : characters.length === 0 ? (stale ? 'No players at the last observation.' : 'No connected players.')
       : <>{stale ? 'Last observed positions' : 'Observed positions'} · <time dateTime={players.at}>{new Date(players.at).toLocaleString()}</time></>}

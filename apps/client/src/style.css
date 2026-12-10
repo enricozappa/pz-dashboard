@@ -5,6 +5,8 @@
   font: 100%/1.5 "Inter", "Segoe UI", sans-serif;
   color: #22271f;
   background: #f4f5ee;
+  --player-online: #568040;
+  --player-offline: #a53621;
   --line: #d7dbcc;
   --muted: #545e4e;
   --mono: "IBM Plex Mono", ui-monospace, monospace;
@@ -45,16 +47,18 @@ h1 { margin: .5rem 0 .7rem; font: 760 clamp(2.5rem, 5.2vw, 4.45rem)/1.05 "Barlow
 .panel { padding: clamp(1.2rem, 2.5vw, 1.85rem); border: 1px solid var(--line); background: #fff; border-radius: .4rem; min-width: 0; scroll-margin-top: 1rem; }
 h2 { font-size: 1.42rem; font-weight: 720; letter-spacing: -.04em; line-height: 1.25; margin-bottom: 1.1rem; }
 h3 { font-size: 1.05rem; font-weight: 660; letter-spacing: -.015em; }
-.character { border-top: 1px solid var(--line); padding-top: 1.15rem; }
-.character + .character { margin-top: 1.25rem; }
-.survivor-avatar { width: 3.5rem; height: 3.5rem; flex: none; object-fit: contain; object-position: bottom; background: #e8eddc; border: 1px solid #cfdbb9; border-radius: .25rem; }
-.coordinates, .vitals dd, .rows dd, .tags li, table { font-family: var(--mono); font-variant-numeric: tabular-nums; }
-.coordinates { color: var(--muted); font-size: .9rem; }
-.coordinates span { color: #879078; padding-inline: .25rem; }
-.vitals { display: flex; gap: 2.8rem; padding: 1.1rem 0; }
-.vitals dd { font-weight: 650; font-size: 1.25rem; }
+.character { border-top: 1px solid var(--line); padding-top: .5rem; font-size: .875rem; }
+.character h3 { font-size: .9375rem; }
+.character summary { padding: .3rem .55rem; background: #e9ebed; color: #39434c; }
+.character summary:hover { background: #dce0e3; }
+.character + .character { margin-top: .55rem; }
+.survivor-avatar { width: 2rem; height: 2rem; flex: none; object-fit: contain; object-position: bottom; background: #e8eddc; border: 1px solid #cfdbb9; border-radius: .25rem; }
+.vitals dd, .rows dd, .tags li, table { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+.vitals { display: flex; flex-wrap: wrap; gap: .25rem 1.5rem; padding: .35rem 0; }
+.vitals dd { font-weight: 650; font-size: .9375rem; }
 .vitals dt, .rows dt, .secondary, .message p { color: var(--muted); }
-.vitals dt, .rows, .tags { font-size: .93rem; }
+.vitals dt { font-size: .8125rem; }
+.rows, .tags { font-size: .93rem; }
 summary { cursor: pointer; color: #354e27; padding: .6rem .8rem; border-radius: .22rem; background: #eff2e8; font-weight: 600; }
 summary:hover { background: #e5ebdb; }
 summary span { font: .87rem var(--mono); }
@@ -74,9 +78,19 @@ th:first-child { text-align: left; }
 .roster-panel > summary h2 { display: inline; }
 .roster-panel > summary span { color: var(--muted); }
 .roster-panel > :not(summary) { margin-top: 1rem; }
-.player-list { max-height: min(24rem, 48svh); overflow-y: auto; padding-inline: .3rem; }
-.roster-group { font-size: .95rem; padding-block: .4rem; }
-.roster-group:not(:first-child) { margin-top: 1.25rem; }
+.player-list { max-height: min(24rem, 48svh); overflow-y: auto; padding-inline: .3rem; scroll-padding-top: 2.5rem; }
+.player-list > section + section { margin-top: 1rem; }
+.roster-group {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding: .35rem .65rem;
+  border-inline-start: .25rem solid var(--player-online);
+  background: #e5eddc;
+  color: #304626;
+  font-size: .9375rem;
+}
+#previously-seen-heading { border-color: var(--player-offline); background: #f6e4df; color: #713020; }
 .map-panel > summary span { display: inline-block; margin-left: .5rem; color: var(--muted); }
 .map-content { margin-top: 1rem; }
 .map-controls, .map-controls label, .map-zoom { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
@@ -103,9 +117,9 @@ th:first-child { text-align: left; }
 .map-towns circle { stroke: #fafbf3; stroke-width: 1; }
 .map-towns line { stroke: #53604a; stroke-width: 1; }
 .map-towns text { font-family: var(--mono); font-weight: 650; paint-order: stroke; stroke: #f8f9ef; stroke-width: 3; stroke-linejoin: round; }
-.map-pin { fill: #a53621; stroke: white; stroke-width: 2; vector-effect: non-scaling-stroke; }
+.map-pin { fill: var(--player-online); stroke: white; stroke-width: 2; vector-effect: non-scaling-stroke; }
 .stale-pin { fill: #765927; }
-.last-seen-pin { fill: #62676b; }
+.last-seen-pin { fill: var(--player-offline); }
 .map-focus { fill: none; stroke: #362b20; stroke-width: 1.5; vector-effect: non-scaling-stroke; pointer-events: none; }
 .map-caption { margin-top: .5rem; color: var(--muted); font-size: .88rem; }
 .map-content p button { text-decoration: underline; }
@@ -124,7 +138,5 @@ th:first-child { text-align: left; }
   .config-lists { grid-template-columns: 1fr; }
   .roster-panel { font-size: .875rem; }
   .roster-panel > summary, .roster-panel > summary h2 { font-size: 1.125rem; }
-  .character h3 { font-size: .9375rem; }
-  .character .coordinates, .character .vitals dt, .roster-panel summary span { font-size: .8125rem; }
-  .character .vitals dd { font-size: 1rem; }
+  .roster-panel summary span { font-size: .8125rem; }
 }

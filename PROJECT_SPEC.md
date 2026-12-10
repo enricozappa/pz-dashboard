@@ -12,14 +12,14 @@ Keep the code understandable, typed, secure within the hosting constraints, and 
 
 The responsive dashboard shows the following observations.
 
-- Server status and the exact game version, if verified.
+- Server status. **Server & world** labels the build from world metadata **Game build** and the verified version **Game version**.
 - Number and character names of all currently connected players on the cooperative PvE server.
-- The player list opens expanded. Long rosters scroll within the panel, and selecting its heading collapses the list while keeping the observed count visible.
+- The player list opens expanded. Long rosters scroll within the panel, and selecting its heading collapses the list while keeping the observed count visible. The active group heading stays visible while scrolling. **Online players** uses a green background and **Previously seen** uses a red background.
 - Show previously seen players below the connected roster, most recently seen first. Keep their latest confirmed coordinates, public name, gameplay stats and sighting time. A successful sessions observation updates returning players. A failed or skipped read preserves membership and timestamps. Only the sessions roster contributes to the connected count.
-- Player coordinates (X/Y, and Z if available).
+- The map shows player positions. Compact roster entries omit coordinates.
 - An interactive isometric ground map of Knox Country with player markers at the centers of their reported X/Y squares and labels for 12 cities and towns.
-- Zombie kills and **Days survived** for connected characters. The API preserves the mod’s fractional `hoursSurvived`. The dashboard rounds down to whole hours, displays completed 24-hour days and appends the remaining hours only when at least one remains. For example, 96.9 hours appears as “4 days” and 97 hours as “4 days and 1 hour.” Zombie kills, day counts and whole skill XP use plain digits through `99999` and commas from `100,000` upward.
-- Character skills. The API keeps all validated skills with public names. Each character’s expandable table counts and shows skills with positive XP, sorted by descending level and then descending XP. Filtering and sorting use the original XP values. The table rounds XP down for display. Long tables scroll, and a character with stats but no positive-XP skills shows “No skills with XP.”
+- Zombie kills and **Days survived** for connected characters. The API preserves the mod’s fractional `hoursSurvived`. The dashboard rounds down to whole hours, displays completed 24-hour days and appends the remaining hours only when at least one remains. For example, 96.9 hours appears as “4 days” and 97 hours as “4 days and 1 hour.” Zombie kills and day counts use plain digits through `99999` and commas from `100,000` upward.
+- Character skills. The API keeps all validated skills with public names. Each character’s gray **Relevant skills** disclosure counts and shows skills with positive XP, sorted by descending level and then descending XP. Filtering and sorting use the original XP values. Each row displays the skill name and level. Long tables scroll, and a character with stats but no positive-XP skills shows “No skills with XP.”
 - Configured mods and Workshop IDs.
 - Reported explored cells, with the source date if known.
 - Last game-server restart and uptime, if verified.
@@ -47,11 +47,11 @@ docs/            Existing PoC results and useful notes
 
 Use Node.js 24.x and the root npm lockfile. Use strict TypeScript, ESLint (including React Hooks rules), Vitest and tsx. Keep Helmet and express-rate-limit for the public backend. No Prettier. No new infrastructure, frameworks, scheduling or caching libraries. Do not create empty directories or elaborate provider hierarchies just to follow a pattern. Small functions and ordinary modules are sufficient.
 
-Run `npm ci --include=dev`, `npm run build` and `npm start` from the repository root for a local preview with 20 synthetic survivors. For hot reload, run `npm run dev:server` and `npm run dev:client` in separate terminals. The Vite development proxy forwards `/api` to port 3000.
+Run `npm ci --include=dev`, `npm run build` and `npm start` from the repository root for a local preview with 12 connected and 8 previously seen synthetic survivors. For hot reload, run `npm run dev:server` and `npm run dev:client` in separate terminals. The Vite development proxy forwards `/api` to port 3000.
 
 ### World map
 
-One Express process serves the built client, API and map in both mock (`npm start`) and live (`npm start -- --live`) mode. Each build packages `apps/client/knox-country.json`, generated offline from the game files. **World map** starts expanded with **Whole map** selected when the dashboard first displays a snapshot and fetches the map asset from Express. Users can collapse or reopen it with its heading. The browser updates markers from the cached roster and saved sightings. Gray markers show last-seen positions, including when the roster is empty or unavailable. Connected players keep their red markers and retained roster positions keep their stale styling. The mock survivors occupy fixed road and building squares across all 12 towns.
+One Express process serves the built client, API and map in both mock (`npm start`) and live (`npm start -- --live`) mode. Each build packages `apps/client/knox-country.json`, generated offline from the game files. **World map** starts expanded with **Whole map** selected when the dashboard first displays a snapshot and fetches the map asset from Express. Users can collapse or reopen it with its heading. The browser updates markers from the cached roster and saved sightings. Red markers show last-seen positions, including when the roster is empty or unavailable. Connected players have green markers and retained roster positions keep their stale styling. The mock survivors occupy fixed road and building squares across all 12 towns.
 
 In the single-column layout, show **Players**, **World map**, **Server & world**, then **Mod configuration**. Give the map a taller viewport and keep player dots at least 18 CSS pixels across as the user zooms. On wider screens, the map spans both columns beneath **Players** and **Server & world**.
 
