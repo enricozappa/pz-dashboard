@@ -39,6 +39,7 @@ The same Node process serves the dashboard, API, and bundled map in mock and liv
 - **Browser refresh** reads the cached snapshot every N seconds with the example configuration while the tab is visible. Opening or reloading a tab also reads the cache and preserves the regular backend schedule.
 - **Idle refresh** syncs every N minutes while all tabs are hidden or closed. The first visible tab cancels the idle timer and reads the latest snapshot. When the last visible tab leaves, a full idle interval starts again.
 - **On every live dashboard startup**, the backend starts an FTP sync as soon as it binds its port, even with no tabs open. The first snapshot is available as soon as that sync returns usable data. If it fails, the next watched or idle sync tries again.
+- **After a game server restart**, the dashboard resumes player and status updates once the mod reports a new startup and its request queue is empty, even if a response from the previous startup was lost.
 
 Set the intervals in whole seconds in the root `.env`. With no overrides, the mock preview syncs every 10 seconds and the browser reads the cache every 5 seconds. Live mode falls back to 60 and 30 seconds, respectively. The idle interval defaults to 300 seconds in both modes. Restart the backend to apply changes. The same client build picks up the browser setting from its next snapshot response.
 
@@ -61,6 +62,8 @@ The backend prints one UTC-timestamped message each time the idle timer starts o
 | The backend shuts down with the idle timer active | `Backend shutting down. Idle refresh timer stopped.` | Default |
 
 All backend errors appear in red, including configuration, startup, FTP and refresh failures. A skipped sync because the previous one is still running is a warning in the default color. Redirected logs use plain text by default.
+
+`FTP batch skipped. Previous responses are still unresolved.` means the backend is waiting for replies to an earlier batch. After a confirmed game server restart, look for `Game server restarted. Resuming FTP batches.` once the queue is empty. The same line reports how many requests were still pending.
 
 ## Run against a game server
 

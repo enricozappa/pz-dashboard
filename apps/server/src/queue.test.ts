@@ -89,3 +89,39 @@ test('bounds polling and reconciles an incomplete response before publishing fre
   expect(files.has(latePath)).toBe(false);
   expect(new Set(batches.flat().map(row => row.id)).size).toBe(6);
 });
+
+test.each([true, false])('recovers a lost response after a confirmed restart (initial marker available: %s)', async hasMarker => {
+  vi.useFakeTimers();
+  const { files, batches, remote, source } = filesystem();
+  const run = createBatchReader();
+  const boot = Date.now() - 60_000;
+  const first: Sources = { restartMs: hasMarker ? boot : undefined };
+  const interrupted = run(remote, first);
+  await vi.advanceTimersByTimeAsync(0);
+  files.delete(responsePath(batches[0][2].id));
+  await vi.advanceTimersByTimeAsync(30_000);
+  await interrupted;
+  expect(first.sessions).toEqual(source.sessions);
+  expect(first.playerstats).toBeUndefined();
+
+  // An empty queue and an older, unchanged or unreadable marker cannot prove a restart.
+  for (const restartMs of [boot - 1000, boot, undefined]) await run(remote, { restartMs });
+  expect(batches).toHaveLength(1);
+
+  const newBoot = Date.now();
+  const busyQueue = '[{"id":"still-pending"}]';
+  files.set(queue, busyQueue);
+  await run(remote, { restartMs: newBoot });
+  expect(files.get(queue)).toBe(busyQueue);
+  files.set(queue, '[]');
+  await run(remote, {}); // The busy cycle must have retained the pending IDs.
+  expect(batches).toHaveLength(1);
+
+  const next: Sources = { restartMs: newBoot };
+  const recovered = run(remote, next);
+  await vi.advanceTimersByTimeAsync(2000);
+  await recovered;
+  expect(next).toMatchObject({ sessions: source.sessions, status: source.status, playerstats: source.playerstats });
+  expect(batches).toHaveLength(2);
+  expect(new Set(batches.flat().map(request => request.id)).size).toBe(6);
+});

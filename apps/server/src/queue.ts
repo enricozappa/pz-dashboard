@@ -14,6 +14,7 @@ export interface QueueFiles {
 // Keep IDs across cycles. The dispatcher clears its queue before running handlers.
 export function createBatchReader() {
   const pending = new Map<string, typeof commands[number]>();
+  let pendingRestartThreshold = 0;
 
   async function collect(files: QueueFiles, result?: Sources) {
     for (const [id, command] of pending) {
@@ -31,7 +32,7 @@ export function createBatchReader() {
 
   return async (files: QueueFiles, result: Sources) => {
     if (pending.size) await collect(files); // Discard late data from older cycles.
-    if (pending.size) {
+    if (pending.size && (result.restartMs === undefined || result.restartMs <= pendingRestartThreshold)) {
       logEvent('FTP batch skipped. Previous responses are still unresolved.', 'warn');
       return;
     }
@@ -39,10 +40,16 @@ export function createBatchReader() {
       logEvent('FTP batch skipped. The mod queue is not idle.', 'warn');
       return;
     }
+    if (pending.size) {
+      logEvent(`Game server restarted. Resuming FTP batches. Unresolved requests from the previous startup: ${pending.size}.`);
+      pending.clear();
+    }
     const batch = commands.map(path => ({
       id: randomUUID(), path, ...(path === 'playerstats' && { username: 'all' })
     }));
     // A failed transfer may already have reached the dispatcher.
+    // Without a ready marker, only a startup later than submission proves a restart.
+    pendingRestartThreshold = result.restartMs ?? Date.now();
     for (const request of batch) pending.set(request.id, request.path);
     logEvent(`Sending FTP batch (${commands.join(', ')}).`);
     await files.upload(queuePath, JSON.stringify(batch));

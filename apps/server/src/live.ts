@@ -47,14 +47,15 @@ export function createLiveRefresh(options: AccessOptions, store: ReturnType<type
       if (!store.read() && store.history.entries.size) store.update({});
       result.ini = await readOptional('server configuration', () => read('Server/servertest.ini'));
       result.metadata = await readOptional('world metadata', async () => JSON.parse(await read('gportal_zomboid_savemeta.json')) as unknown);
+      const marker = await readOptional('server ready marker', async () =>
+        readyMarkerSchema.parse(JSON.parse(await read('Lua/jsonapi-resp-init.json', 1024))));
+      result.restartMs = marker?.timestamp;
       stage = 'mod queue';
       await readOptional('mod queue', () => readBatch({
         read, upload,
         async remove(path) { await client.remove(path); }
       }, result));
       stage = 'server startup metadata';
-      const marker = await readOptional('server ready marker', async () =>
-        readyMarkerSchema.parse(JSON.parse(await read('Lua/jsonapi-resp-init.json', 1024))));
       players = store.observePlayers(result);
       try {
         await store.history.persist(historyFiles);
@@ -62,7 +63,6 @@ export function createLiveRefresh(options: AccessOptions, store: ReturnType<type
         logEvent(`FTP player history save incomplete (${failureCode(error)}). The next sync will retry.`, 'error');
       }
       if (marker) {
-        result.restartMs = marker.timestamp;
         if (versionForBoot?.restartMs !== marker.timestamp) {
           versionForBoot = undefined;
           const version = await readOptional('game version', async () => startupVersion(await readLogHeader(client)));

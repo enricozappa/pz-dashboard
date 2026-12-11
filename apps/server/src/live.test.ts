@@ -33,6 +33,8 @@ test('writes sightings on the batch connection and serves them after a cold star
     let text = '';
     for await (const chunk of source) text += chunk;
     if (path === queue) {
+      expect(download.mock.calls.at(-2)?.[1]).toBe('Lua/jsonapi-resp-init.json');
+      expect(download.mock.calls.at(-1)?.[1]).toBe(queue);
       const responses = { sessions: occupied ? sessions : { ...sessions, response: { playerCount: 0, players: [] } }, status, playerstats: stats };
       for (const request of JSON.parse(text) as { id: string; path: keyof typeof responses }[]) {
         remote.set(`Lua/jsonapi-resp-${request.id}.json`, JSON.stringify(responses[request.path]));
