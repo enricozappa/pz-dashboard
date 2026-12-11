@@ -105,7 +105,7 @@ th:first-child { text-align: left; }
 .map-controls select, .map-controls label { max-width: 100%; }
 .map-zoom button { font-weight: 700; width: 2.5rem; cursor: pointer; }
 .map-zoom button:disabled { opacity: .4; cursor: default; }
-.map-plot { display: block; width: 100%; aspect-ratio: 2; background: #e3e8d7; outline: 1px solid var(--line); outline-offset: -1px; touch-action: none; user-select: none; cursor: grab; }
+.map-plot { display: block; width: 100%; aspect-ratio: 2; background: #dbd7c0; outline: 1px solid var(--line); outline-offset: -1px; touch-action: none; user-select: none; cursor: grab; }
 .map-plot:active { cursor: grabbing; }
 .map-stage { position: relative; }
 .map-name-label { position: absolute; transform: translate(var(--label-x, 0), var(--label-y, .7rem)); max-width: 48%; padding: .25rem .55rem; border-radius: .25rem; background: #242b20; color: #fff; font-size: .9rem; font-weight: 600; overflow-wrap: anywhere; pointer-events: none; }
@@ -115,10 +115,24 @@ th:first-child { text-align: left; }
 .map-hit { fill: transparent; stroke: transparent; stroke-width: 32; vector-effect: non-scaling-stroke; }
 [data-map-marker] { cursor: pointer; }
 [data-map-marker][data-identified] .map-pin, [data-map-marker]:focus-visible .map-pin { stroke: #282f21; stroke-width: 3; }
-.map-water { fill: #91bac2; }
-.map-highway { fill: #fdfbf3; }
-.map-building { fill: #b6a68f; }
-.map-railway { fill: #7a8079; }
+.map-water { fill: #3b8d95; }
+.map-highway { fill: #867d71; }
+.map-highway [data-kind="tertiary"] { fill: #ab9e8f; }
+.map-highway [data-kind="trail"] { fill: #b97a57; }
+.map-railway { fill: #c8bfe7; }
+.map-building { color: #d29e69; fill: currentColor; }
+.map-building [data-kind="CommunityServices"] { color: #8b75eb; }
+.map-building [data-kind="Hospitality"] { color: #7fcee1; }
+.map-building [data-kind="Industrial"] { color: #383635; }
+.map-building [data-kind="Medical"] { color: #e58097; }
+.map-building [data-kind="RestaurantsAndEntertainment"] { color: #f5e13c; }
+.map-building [data-kind="RetailAndCommercial"] { color: #b8cd54; }
+.map-building path { fill: currentColor; }
+.map-key { margin-top: .5rem; font-size: .88rem; }
+.map-key summary { width: fit-content; }
+.map-key ul { display: flex; flex-wrap: wrap; gap: .3rem 1rem; margin-top: .4rem; }
+.map-key li { display: flex; align-items: center; gap: .35rem; color: #22271f; }
+.map-key span { width: .9rem; height: .9rem; background: currentColor; color: #d29e69; border: 1px solid #0003; }
 .map-towns { pointer-events: none; fill: #30412e; }
 .map-towns circle { stroke: #fafbf3; stroke-width: 1; }
 .map-towns line { stroke: #53604a; stroke-width: 1; }

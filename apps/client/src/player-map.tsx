@@ -3,15 +3,17 @@ import { useQuery } from '@tanstack/react-query';
 import { z } from 'zod';
 import type { Dashboard, Roster } from '@pz/shared';
 import geometryUrl from '../knox-country.json?url';
+import forestUrl from '../knox-forest.svg?url';
 import { minViewWidth, moveCamera, useMapGestures, type MapCamera } from './map-navigation.ts';
 import { TownLabels } from './town-labels.tsx';
 
 const paths = z.array(z.string());
+const classifiedPaths = z.array(z.tuple([z.string(), z.string()]));
 const geometrySchema = z.object({
   cellSize: z.literal(300),
   towns: z.array(z.object({ name: z.string().min(1), x: z.number(), y: z.number(), scale: z.number().positive() })).default([]),
   cells: z.array(z.object({
-    x: z.int(), y: z.int(), water: paths, highway: paths, railway: paths, building: paths
+    x: z.int(), y: z.int(), water: paths, highway: classifiedPaths, railway: paths, building: classifiedPaths
   })).min(1)
 });
 type Geometry = z.infer<typeof geometrySchema>;
@@ -48,7 +50,9 @@ const MapCell = memo(function MapCell({ cell }: { cell: Geometry['cells'][number
   const origin = project(cell.x, cell.y);
   return <g transform={`matrix(1 .5 -1 .5 ${origin.u} ${origin.v})`} fillRule="evenodd">
     {layers.map(layer => <g key={layer} className={'map-' + layer}>
-      {cell[layer].map((d, index) => <path key={index} d={d}/>)}
+      {cell[layer].map((path, index) => typeof path === 'string'
+        ? <path key={index} d={path}/>
+        : <path key={index} d={path[0]} data-kind={path[1]}/>)}
     </g>)}
   </g>;
 });
@@ -161,6 +165,7 @@ function MapView({ players, lastSeenPlayers, stale }: PlayerMapProps) {
           role="group" aria-describedby="map-navigation-help" onClick={() => setIdentifiedIds([])}
           onKeyDown={event => { if (event.key === 'Escape') setIdentifiedIds([]); }}
           aria-label={focused ? 'Isometric map centered on ' + focused.character.name : 'Isometric map of Knox Country'}>
+          <image href={forestUrl} transform="matrix(1 .5 -1 .5 0 0)" pointerEvents="none" aria-hidden="true"/>
           {visibleCells.map(cell => <MapCell key={cell.x + ',' + cell.y} cell={cell}/>)}
           <TownLabels towns={map.data.towns} view={view} viewport={viewport} players={markers} focusRadius={focusRadius}/>
           {markers.map(({ id, u, v, label, lastSeenAt }) => {
@@ -190,12 +195,21 @@ function MapView({ players, lastSeenPlayers, stale }: PlayerMapProps) {
         </output>}
       </div>}
     {geometry && <p id="map-navigation-help" className="map-caption">Click or tap a player marker to see who is there. Drag with the mouse or one finger to pan. Zoom with the mouse wheel, a two-finger pinch, or the + and − buttons. Select a character to follow them again.</p>}
-    {view && geometry && !visibleCells.length && <p>No mapped cells in this view.</p>}
+    {geometry && <details className="map-key">
+      <summary>Building colors</summary>
+      <ul className="map-building">{[
+        ['Residential', 'Residential or unclassified'], ['CommunityServices', 'Community services'],
+        ['Hospitality', 'Hospitality'], ['Industrial', 'Industrial'], ['Medical', 'Medical'],
+        ['RestaurantsAndEntertainment', 'Restaurants and entertainment'], ['RetailAndCommercial', 'Retail and commercial']
+      ].map(([kind, label]) => <li key={kind}><span data-kind={kind}/>{label}</li>)}</ul>
+    </details>}
+    {view && geometry && !visibleCells.length && <p>No mapped roads, railways, water or buildings in this view.</p>}
     {historyMarkers.length > 0 && <p className="map-caption">Red markers show where players were last seen.</p>}
     <p className="map-caption">{players.state === 'unavailable' ? 'Connected player positions are unavailable.'
       : characters.length === 0 ? (stale ? 'No players at the last observation.' : 'No connected players.')
       : <>{stale ? 'Last observed positions' : 'Observed positions'} · <time dateTime={players.at}>{new Date(players.at).toLocaleString()}</time></>}
     </p>
+    <p className="map-caption">Map data from Project Zomboid by The Indie Stone.</p>
   </div>;
 }
 

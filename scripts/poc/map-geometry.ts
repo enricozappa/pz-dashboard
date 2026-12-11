@@ -24,7 +24,7 @@ function points(xml: string): Point[] {
 
 const cells = Array.from(world.matchAll(/<cell x="(-?\d+)" y="(-?\d+)">([\s\S]*?)<\/cell>/g),
   ([, cx, cy, content]) => {
-    const paths = { water: [] as string[], highway: [] as string[], railway: [] as string[], building: [] as string[] };
+    const paths = { water: [] as string[], highway: [] as [string, string][], railway: [] as string[], building: [] as [string, string][] };
     const roads: Polygon[] = [];
     for (const [, feature] of content.matchAll(/<feature>([\s\S]*?)<\/feature>/g)) {
       const layer = layers.find(kind => feature.includes('<property name="' + kind + '"'));
@@ -32,7 +32,13 @@ const cells = Array.from(world.matchAll(/<cell x="(-?\d+)" y="(-?\d+)">([\s\S]*?
       const rings = Array.from(feature.matchAll(/<coordinates>([\s\S]*?)<\/coordinates>/g),
         ([, coordinates]) => points(coordinates)).filter(ring => ring.length >= 3);
       if (!rings.length) continue;
-      paths[layer].push(rings.map(ring => 'M' + ring.map(point => point.join(',')).join(' ') + 'Z').join(''));
+      const path = rings.map(ring => 'M' + ring.map(point => point.join(',')).join(' ') + 'Z').join('');
+      if (layer === 'building' || layer === 'highway') {
+        const kind = new RegExp('<property name="' + layer + '" value="([^"]*)"').exec(feature)?.[1] ?? '';
+        paths[layer].push([path, kind]);
+      } else {
+        paths[layer].push(path);
+      }
       if (layer === 'highway') roads.push(rings);
     }
     roadPolygons.set(cx + ',' + cy, roads);
