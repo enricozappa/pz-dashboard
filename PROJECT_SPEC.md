@@ -52,7 +52,7 @@ Run `npm ci --include=dev`, `npm run build` and `npm start` from the repository 
 
 ### World map
 
-Use the installed game's paper-map palette for roads, water, railways and building types. Show the building key in a **Building colors** disclosure. Draw the packaged woodland overview beneath the vector geometry in absolute game squares. Keep camera bounds based on the registered vector cells.
+Use the installed game's paper-map palette for roads, water, railways and building types. Show the building key in a **Building colors** disclosure. At wide zoom draw the pre-rendered terrain as one image. At close zoom draw visible vector cells over the woodland image. Register both images in absolute game squares and render player markers and town labels separately at every zoom. Keep camera bounds based on the registered vector cells.
 
 One Express process serves the built client, API and map in both mock (`npm start`) and live (`npm start -- --live`) mode. Each build packages `apps/client/knox-country.json`, generated offline from the game files. **World map** starts expanded with **Whole map** selected when the dashboard first displays a snapshot and fetches the map asset from Express. Users can collapse or reopen it with its heading. The browser updates markers from the cached roster and saved sightings. Red markers show last-seen positions, including when the roster is empty or unavailable. Connected players have green markers and retained roster positions keep their stale styling. The mock survivors occupy fixed road and building squares across all 12 towns.
 
@@ -60,7 +60,7 @@ In the single-column layout, show **Players**, **World map**, **Server & world**
 
 Clicking or tapping a marker shows the character's public name and, for saved sightings, the last-seen time. Both groups are available in **Center on**. If the pointer hits multiple markers, their names and X/Y coordinates appear below the map. Keyboard users can focus a visible marker and press Enter or Space to identify the character.
 
-Drag with the mouse or one finger to pan. Using the mouse wheel or a two-finger pinch keeps the point under the cursor or between the fingers fixed while zooming. These gestures switch to **Free view**, which stays in place as the roster updates. Use **Center on** to follow a character again or select **Whole map**. The zoom buttons work in every view.
+Drag with the mouse or one finger to pan. Using the mouse wheel or a two-finger pinch keeps the point under the cursor or between the fingers fixed while zooming. These gestures switch to **Free view**, which stays in place as the roster updates. Use **Center on** to follow a character again or select **Whole map**. The zoom buttons work in every view. At either zoom limit, further wheel input in the same direction scrolls the page.
 
 The offline converter includes the installed game's 12 city and town annotations in the map asset. The client projects their absolute X/Y coordinates with the terrain and draws the labels beneath the player markers. On crowded views it keeps the location dots and shows as many names as fit without overlap.
 

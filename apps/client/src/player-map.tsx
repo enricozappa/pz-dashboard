@@ -1,9 +1,11 @@
-import { memo, useLayoutEffect, useState, type MouseEvent } from 'react';
+import { memo, useLayoutEffect, useMemo, useState, type MouseEvent } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { z } from 'zod';
 import type { Dashboard, Roster } from '@pz/shared';
 import geometryUrl from '../knox-country.json?url';
-import forestUrl from '../knox-forest.svg?url';
+import forestUrl from '../knox-forest.webp';
+import overviewUrl from '../knox-overview.webp';
+import './map-colors.css';
 import { minViewWidth, moveCamera, useMapGestures, type MapCamera } from './map-navigation.ts';
 import { TownLabels } from './town-labels.tsx';
 
@@ -94,7 +96,7 @@ function MapView({ players, lastSeenPlayers, stale }: PlayerMapProps) {
   const focused = freeView || selection === 'world' ? undefined : markers.find(m => m.id === selection);
   const view = freeView ?? (focused ? { u: focused.u, v: focused.v, width: followWidth } : map.data?.world);
   const maxWidth = map.data?.world.width;
-  useMapGestures(surface, (from, to, scale) => {
+  useMapGestures(surface, view?.width, maxWidth, (from, to, scale) => {
     if (!view || !maxWidth) return;
     setFreeView(previous => {
       const before = previous ?? view;
@@ -129,11 +131,17 @@ function MapView({ players, lastSeenPlayers, stale }: PlayerMapProps) {
     }
     setIdentifiedIds([...ids]);
   }
-  const visibleCells = geometry && view ? geometry.cells.filter(cell => {
-    const origin = project(cell.x, cell.y);
-    return Math.abs(origin.u - view.u) <= view.width / 2 + geometry.cellSize &&
-      origin.v <= view.v + height / 2 && origin.v + geometry.cellSize >= view.v - height / 2;
-  }) : [];
+  const u = view?.u, v = view?.v, width = view?.width;
+  const visibleCells = useMemo(() => {
+    if (!geometry || u === undefined || v === undefined || width === undefined) return [];
+    return geometry.cells.filter(cell => {
+      const origin = project(cell.x, cell.y);
+      return Math.abs(origin.u - u) <= width / 2 + geometry.cellSize &&
+        origin.v <= v + height / 2 && origin.v + geometry.cellSize >= v - height / 2;
+    });
+  }, [geometry, u, v, width, height]);
+  // The raster already contains the complete terrain. Only mount vector paths at district scale.
+  const overview = Math.max(width ?? 0, height) >= 3000;
 
   return <div className="map-content">
     <div className="map-controls">
@@ -165,8 +173,9 @@ function MapView({ players, lastSeenPlayers, stale }: PlayerMapProps) {
           role="group" aria-describedby="map-navigation-help" onClick={() => setIdentifiedIds([])}
           onKeyDown={event => { if (event.key === 'Escape') setIdentifiedIds([]); }}
           aria-label={focused ? 'Isometric map centered on ' + focused.character.name : 'Isometric map of Knox Country'}>
-          <image href={forestUrl} transform="matrix(1 .5 -1 .5 0 0)" pointerEvents="none" aria-hidden="true"/>
-          {visibleCells.map(cell => <MapCell key={cell.x + ',' + cell.y} cell={cell}/>)}
+          <image href={overview ? overviewUrl : forestUrl} width="19800" height="15900" preserveAspectRatio="none"
+            transform="matrix(1 .5 -1 .5 0 0)" pointerEvents="none" aria-hidden="true"/>
+          {!overview && visibleCells.map(cell => <MapCell key={cell.x + ',' + cell.y} cell={cell}/>)}
           <TownLabels towns={map.data.towns} view={view} viewport={viewport} players={markers} focusRadius={focusRadius}/>
           {markers.map(({ id, u, v, label, lastSeenAt }) => {
             const visible = Math.abs(u - view.u) <= view.width / 2 && Math.abs(v - view.v) <= height / 2;

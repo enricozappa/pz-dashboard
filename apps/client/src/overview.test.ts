@@ -138,6 +138,22 @@ test('makes saved sightings selectable on the map with zero connected players', 
   expect(html).toContain('Jamie Reed · Last seen · 7, 8</option>');
 });
 
+test('mounts detailed terrain only at close zoom and keeps the same marker center in both views', () => {
+  const client = new QueryClient();
+  const road = 'M0,0 20,0 20,20Z';
+  const cell = { x: 0, y: 0, highway: [[road, 'primary']], building: [], water: [], railway: [] };
+  const data = { ...empty, lastSeenPlayers: [{ name: 'Jamie', x: 7, y: 8, z: null, stats: unavailable, lastSeenAt: at }] };
+  for (const width of [240, 35256]) {
+    client.setQueryData(['knox-country-map', geometryUrl], {
+      geometry: { cells: [cell], cellSize: 300 }, world: { u: 0, v: 0, width }, towns: []
+    });
+    const html = render(data, false, client);
+    expect(html.includes(`d="${road}"`)).toBe(width === 240);
+    expect(html).toContain(width === 240 ? 'knox-forest' : 'knox-overview');
+    expect(html).toContain('class="map-pin last-seen-pin" cx="-1" cy="8"');
+  }
+});
+
 test('draws saved sightings below roster markers and preserves their own time and styling', () => {
   const client = new QueryClient();
   client.setQueryData(['knox-country-map', geometryUrl], {

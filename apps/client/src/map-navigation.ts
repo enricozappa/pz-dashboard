@@ -28,8 +28,10 @@ function contacts(points: Map<number, Point>) {
   };
 }
 
-export function useMapGestures(svg: SVGSVGElement | null, onGesture: Gesture) {
+export function useMapGestures(svg: SVGSVGElement | null, width: number | undefined, maxWidth: number | undefined, onGesture: Gesture) {
   const navigate = useEffectEvent(onGesture);
+  const canZoom = useEffectEvent((delta: number) => width !== undefined && maxWidth !== undefined &&
+    (delta > 0 ? width < maxWidth : width > minViewWidth));
 
   useEffect(() => {
     if (!svg) return;
@@ -70,6 +72,12 @@ export function useMapGestures(svg: SVGSVGElement | null, onGesture: Gesture) {
     }, { signal, capture: true });
     svg.addEventListener('wheel', event => {
       if (!event.deltaY) return;
+      // Hand ordinary scrolling back to the page at either limit. Trackpad pinches
+      // use Ctrl+wheel and should stay on the map instead of zooming the browser.
+      if (!canZoom(event.deltaY)) {
+        if (event.ctrlKey) event.preventDefault();
+        return;
+      }
       event.preventDefault();
       const rect = svg.getBoundingClientRect();
       const point = relativePoint({ x: event.clientX, y: event.clientY }, rect);

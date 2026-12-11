@@ -6,7 +6,7 @@ The dashboard draws Knox Country's roads, water, railways and building footprint
 
 Run `npm run build` from the repository root. Start one Node service with `npm start` for the mock preview or `npm start -- --live` for the configured game server. Both serve the same prebuilt map from the first startup.
 
-**World map** opens by default. On mobile it appears directly after **Players** with a taller view and larger player markers. On desktop it spans both columns beneath **Players** and **Server & world**. Select its heading to collapse or reopen it. The browser fetches the geometry and woodland background from the dashboard (about 1.21 MB combined with gzip) and plots both the current roster and saved sightings. Green markers show connected players. Red markers show last-seen positions. Select one to see when the player was last observed, or find the player under **Last seen** in the **Center on** menu. The mock preview places 12 connected and 8 previously seen survivors across the 12 towns.
+**World map** opens by default. On mobile it appears directly after **Players** with a taller view and larger player markers. On desktop it spans both columns beneath **Players** and **Server & world**. Select its heading to collapse or reopen it. The whole-map view displays one pre-rendered terrain image (about 400 kB). At district scale the browser switches to visible vector polygons over a woodland image (about 207 kB). Both views plot the current roster and saved sightings independently. Green markers show connected players. Red markers show last-seen positions. Select one to see when the player was last observed, or find the player under **Last seen** in the **Center on** menu. The mock preview places 12 connected and 8 previously seen survivors across the 12 towns.
 
 In live mode, the backend also records positions during idle syncs. When you return to the map, the markers can show sightings collected while every dashboard tab was hidden or closed. A player who moved between observations appears at their last observed square. [Dashboard refresh settings](../README.md#live-refresh)
 
@@ -14,7 +14,7 @@ Choose **Whole map** to see the 12 city and town locations. Each dot stays at th
 
 Click or tap a marker to see the character’s name beside it. If several markers overlap where you tap, their names and coordinates appear below the map. Click empty map space or press Escape while a marker has focus to dismiss the names. Keyboard users can tab to a visible marker and press Enter or Space.
 
-Drag with the mouse or one finger to pan. The mouse wheel zooms around the pointer, and a two-finger pinch zooms around the point between your fingers. The + and − buttons zoom around the center. A drag, wheel zoom or pinch switches to **Free view**, which stays in place as player positions update. Use **Center on** to follow a character again or choose **Whole map** to see all of Knox Country.
+Drag with the mouse or one finger to pan. The mouse wheel zooms around the pointer, and a two-finger pinch zooms around the point between your fingers. The + and − buttons zoom around the center. At either zoom limit, further wheel input in the same direction scrolls the page. A drag, wheel zoom or pinch switches to **Free view**, which stays in place as player positions update. Use **Center on** to follow a character again or choose **Whole map** to see all of Knox Country.
 
 ## What the host supplied
 
@@ -45,11 +45,11 @@ Once the alignment is verified, write the replacement asset and rebuild the dash
 
 ```sh
 node --import tsx scripts/poc/map-geometry.ts "/path/to/media/maps/Muldraugh, KY" apps/client/knox-country.json
-python3 scripts/poc/map-forest.py "/path/to/media/maps/Muldraugh, KY" apps/client/knox-forest.svg
+python3 scripts/poc/map-rasters.py "/path/to/media/maps/Muldraugh, KY" apps/client
 npm run build
 ```
 
-The forest exporter uses Python 3's standard library and the matching `forest.pyramid.zip` from the installed game. The archive registers its source at (0, 0) across 19,800 by 15,900 squares. The exporter places level 3 tiles at eight squares per pixel, crops the padded edges and applies the game's woodland green. Forest edges soften at close zoom. Roads, buildings and markers retain vector precision at every zoom.
+The offline exporter uses the matching `forest.pyramid.zip`, the generated `knox-country.json` and the client's `map-colors.css`. It uses Python 3 and FFmpeg with librsvg and WebP support to bake the two images. Normal builds use the committed images. Both cover (0, 0) to (19,800, 15,900) in game squares. Forest detail comes from level 3 of the game's pyramid at eight squares per pixel. The overview samples the terrain every six squares. At close zoom roads and buildings use their original vector outlines.
 
 ## Coordinate registration
 
