@@ -38,6 +38,7 @@ export function useMapGestures(svg: SVGSVGElement | null, width: number | undefi
     const points = new Map<number, Point>();
     const controller = new AbortController();
     const { signal } = controller;
+    const desktopPointer = window.matchMedia('(hover: hover) and (pointer: fine)');
     let tapStart: Point | null = null;
     svg.addEventListener('pointerdown', event => {
       if (event.button !== 0 || points.size >= 2) return;
@@ -84,6 +85,8 @@ export function useMapGestures(svg: SVGSVGElement | null, width: number | undefi
       let delta = event.deltaY;
       if (event.deltaMode === WheelEvent.DOM_DELTA_LINE) delta *= 16;
       if (event.deltaMode === WheelEvent.DOM_DELTA_PAGE) delta *= rect.height;
+      // Desktop trackpads send pinch as a series of small Ctrl+wheel deltas.
+      if (event.ctrlKey && desktopPointer.matches) delta *= 3;
       navigate(point, point, 2 ** (Math.min(1600, Math.max(-1600, delta)) / 400));
     }, { signal, passive: false });
     return () => controller.abort();

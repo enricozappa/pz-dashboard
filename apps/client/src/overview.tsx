@@ -73,7 +73,12 @@ function Leaderboard({ players, lastSeenPlayers }: Pick<Dashboard, 'players' | '
       <table aria-label="Leaderboard">
         <thead><tr><th scope="col">Player</th><th scope="col" aria-sort="descending">Zombie kills</th></tr></thead>
         <tbody>{entries.map(({ name, kills }, index) => <tr key={JSON.stringify([name, index])}>
-          <td>{name}{index === 0 && kills !== undefined && <> <span role="img" aria-label="First place">👑</span></>}</td><td>{kills === undefined ? 'Unavailable' : formatWholeStat(kills)}</td>
+          <td>{name}{index === 0 && kills !== undefined &&
+            <svg className="leaderboard-crown" viewBox="0 0 24 24" role="img" aria-label="First place">
+              <path d="M2 6l6 4 4-7 4 7 6-4-3 11H5zM5 19h14v2H5z"/>
+            </svg>}
+          </td>
+          <td>{kills === undefined ? 'Unavailable' : formatWholeStat(kills)}</td>
         </tr>)}</tbody>
       </table>
     </div> : <p className="secondary">{players.value ? 'No players recorded yet.' : 'Player information is unavailable.'}</p>}

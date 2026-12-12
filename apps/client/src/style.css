@@ -76,6 +76,7 @@ th:first-child { text-align: left; }
 .leaderboard { grid-area: leaderboard; align-self: start; }
 .leaderboard table { width: 100%; }
 .leaderboard td:first-child { text-align: left; }
+.leaderboard-crown { display: inline-block; width: 1.1em; height: 1.1em; margin-inline-start: .3em; vertical-align: -.15em; fill: #ac7914; }
 .leaderboard th:first-child, .leaderboard td:first-child { font-family: "Inter", "Segoe UI", sans-serif; }
 .map-panel { grid-area: map; }
 .map-panel > summary, .roster-panel > summary { padding: .35rem 0; background: none; color: inherit; font-size: 1.3rem; }
@@ -115,11 +116,13 @@ th:first-child { text-align: left; }
 .map-hit { fill: transparent; stroke: transparent; stroke-width: 32; vector-effect: non-scaling-stroke; }
 [data-map-marker] { cursor: pointer; }
 [data-map-marker][data-identified] .map-pin, [data-map-marker]:focus-visible .map-pin { stroke: #282f21; stroke-width: 3; }
-.map-key { margin-top: .5rem; font-size: .88rem; }
-.map-key summary { width: fit-content; }
-.map-key ul { display: flex; flex-wrap: wrap; gap: .3rem 1rem; margin-top: .4rem; }
+.map-key { margin-top: .5rem; font-size: .85rem; }
+.map-key h3 { margin: .4rem 0 .1rem; font-size: inherit; font-weight: 650; }
+.map-key ul { display: flex; flex-wrap: wrap; gap: .25rem .85rem; }
 .map-key li { display: flex; align-items: center; gap: .35rem; color: #22271f; }
-.map-key span { width: .9rem; height: .9rem; background: currentColor; color: #d29e69; border: 1px solid #0003; }
+.map-key span { flex: none; width: .75rem; height: .75rem; background: currentColor; color: #d29e69; border: 1px solid #0003; }
+.map-key .legend-offline { color: var(--player-offline); border-radius: 50%; }
+.map-key .legend-online { color: var(--player-online); border-radius: 50%; }
 .map-towns { pointer-events: none; fill: #30412e; }
 .map-towns circle { stroke: #fafbf3; stroke-width: 1; }
 .map-towns line { stroke: #53604a; stroke-width: 1; }

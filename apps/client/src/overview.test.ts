@@ -239,9 +239,9 @@ test('ranks saved and current players together, keeping missing kills below zero
     characters: [player, { ...player, name: 'Sam', stats: stats(0) }] } },
     lastSeenPlayers: [{ ...player, name: 'Jamie', lastSeenAt: at, stats: stats(100000) }]
   }).split('id="leaderboard"')[1].split('</section>')[0];
-  const crown = ' <span role="img" aria-label="First place">👑</span>';
-  expect(html).toContain('<td>Jamie' + crown + '</td>');
-  expect(html.match(/👑/g)).toHaveLength(1);
+  const crown = /<svg\b[^>]*aria-label="First place"[^>]*>.*?<\/svg>/;
+  expect(html.split('<td>Jamie')[1]).toMatch(/^<svg\b/);
+  expect(html.match(/aria-label="First place"/g)).toHaveLength(1);
   expect([...html.replace(crown, '').matchAll(/<tr><td>([^<]+)<\/td><td>([^<]+)<\/td><\/tr>/g)].map(row => row.slice(1)))
     .toEqual([['Jamie', '100,000'], ['Sam', '0'], ['Alex', 'Unavailable']]);
 });

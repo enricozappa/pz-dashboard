@@ -1,6 +1,6 @@
 # Isometric world map
 
-The dashboard draws Knox Country's roads, water, railways and building footprints over the game's woodland overview. The vector features use the installed game's paper-map colors from `media/lua/client/ISUI/Maps/ISMapDefinitions.lua`. Open **Building colors** to see the key. It places each player marker at the center of the X/Y square reported by the game and each town dot at the game's label coordinates. The sessions feed supplies horizontal position only, so all markers appear on the ground map.
+The dashboard draws Knox Country's roads, water, railways and building footprints over the game's woodland overview. The vector features use the installed game's paper-map colors from `media/lua/client/ISUI/Maps/ISMapDefinitions.lua`. The legend below the map groups the dots under **Player** and the colored squares under **Buildings** on the next row. The map places each player marker at the center of the X/Y square reported by the game and each town dot at the game's label coordinates. The sessions feed supplies horizontal position only, so all markers appear on the ground map.
 
 ## Use the world map
 

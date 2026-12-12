@@ -203,22 +203,27 @@ function MapView({ players, lastSeenPlayers, stale }: PlayerMapProps) {
           {identified.map(({ id, label }) => <span key={id}>{label}</span>)}
         </output>}
       </div>}
-    {geometry && <p id="map-navigation-help" className="map-caption">Click or tap a player marker to see who is there. Drag with the mouse or one finger to pan. Zoom with the mouse wheel, a two-finger pinch, or the + and − buttons. Select a character to follow them again.</p>}
-    {geometry && <details className="map-key">
-      <summary>Building colors</summary>
-      <ul className="map-building">{[
-        ['Residential', 'Residential or unclassified'], ['CommunityServices', 'Community services'],
-        ['Hospitality', 'Hospitality'], ['Industrial', 'Industrial'], ['Medical', 'Medical'],
-        ['RestaurantsAndEntertainment', 'Restaurants and entertainment'], ['RetailAndCommercial', 'Retail and commercial']
-      ].map(([kind, label]) => <li key={kind}><span data-kind={kind}/>{label}</li>)}</ul>
-    </details>}
+    {geometry && <>
+      <div className="map-key" role="group" aria-label="Map legend">
+        <h3 id="map-key-player">Player</h3>
+        <ul aria-labelledby="map-key-player">
+          <li><span className="legend-offline" aria-hidden="true"/>Offline (last seen)</li>
+          <li><span className="legend-online" aria-hidden="true"/>Online</li>
+        </ul>
+        <h3 id="map-key-buildings">Buildings</h3>
+        <ul className="map-building" aria-labelledby="map-key-buildings">{[
+          ['Residential', 'Residential / unclassified'], ['CommunityServices', 'Community services'],
+          ['Hospitality', 'Hospitality'], ['Industrial', 'Industrial'], ['Medical', 'Medical'],
+          ['RestaurantsAndEntertainment', 'Restaurants & entertainment'], ['RetailAndCommercial', 'Retail & commercial']
+        ].map(([kind, label]) => <li key={kind}><span data-kind={kind} aria-hidden="true"/>{label}</li>)}</ul>
+      </div>
+      <p id="map-navigation-help" className="map-caption">Drag to move. Pinch or use the mouse wheel to zoom.</p>
+    </>}
     {view && geometry && !visibleCells.length && <p>No mapped roads, railways, water or buildings in this view.</p>}
-    {historyMarkers.length > 0 && <p className="map-caption">Red markers show where players were last seen.</p>}
     <p className="map-caption">{players.state === 'unavailable' ? 'Connected player positions are unavailable.'
       : characters.length === 0 ? (stale ? 'No players at the last observation.' : 'No connected players.')
       : <>{stale ? 'Last observed positions' : 'Observed positions'} · <time dateTime={players.at}>{new Date(players.at).toLocaleString()}</time></>}
     </p>
-    <p className="map-caption">Map data from Project Zomboid by The Indie Stone.</p>
   </div>;
 }
 

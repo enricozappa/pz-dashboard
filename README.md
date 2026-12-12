@@ -26,7 +26,7 @@ The default preview has 12 connected and 8 previously seen synthetic survivors a
 
 ## World map
 
-The map uses the game's road, water and building colors over its woodland background. Open **Building colors** to identify hospitals, shops and other building types.
+The map uses the game's road, water and building colors over its woodland background. The legend beneath the map shows offline and online dots under **Player**, with **Buildings** on a separate row.
 
 **World map** opens by default and shows the latest observed character positions on an isometric ground map of Knox Country. Select its heading to collapse or reopen it. Connected players have green markers. Red markers show last-known positions. Click or tap a red marker to see the player’s name and last-seen time. When markers overlap, the map lists their names and X/Y coordinates below it. Use **Center on** to follow a character, or choose **Whole map** to see the 12 cities and towns marked at their in-game positions.
 
