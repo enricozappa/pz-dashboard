@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { Readable } from 'node:stream';
 import { setTimeout as delay } from 'node:timers/promises';
 import { Client } from 'basic-ftp';
+import { jsonApiDirectory } from '../../apps/server/src/queue.ts';
 import { ftpsOptions } from '../../apps/server/src/config/ftps.ts';
 import { readFile } from '../../apps/server/src/transfer.ts';
 
@@ -25,7 +26,7 @@ const deadline = setTimeout(() => client.close(), 45000);
 try {
   await client.access(ftpsOptions());
   if (client.ftp.hasTLS) await client.send('PROT P');
-  await client.cd('Lua');
+  await client.cd(jsonApiDirectory);
   const entries = await client.list();
   if (batch.some(r => entries.some(e => e.name === filename(r.id)))) throw Error();
   if (await read(queue, 4096) !== '[]') throw Error();

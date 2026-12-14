@@ -3,13 +3,13 @@ import { createBatchReader, type QueueFiles } from './queue.ts';
 import type { Sources } from './sources.ts';
 import { mockSource } from './mock.ts';
 
-const queue = 'Lua/jsonapi-queue.json';
-const responsePath = (id: string) => `Lua/jsonapi-resp-${id}.json`;
+const queue = 'mod_storage/jsonapi/jsonapi-queue.json';
+const responsePath = (id: string) => `mod_storage/jsonapi/jsonapi-resp-${id}.json`;
 type Request = { id: string; path: 'sessions' | 'status' | 'playerstats'; username?: string };
 
 function filesystem() {
   const source = mockSource();
-  const files = new Map([[queue, '[]'], ['Lua/jsonapi-resp-init.json', '{}']]);
+  const files = new Map([[queue, '[]'], ['mod_storage/jsonapi/jsonapi-resp-init.json', '{}']]);
   const batches: Request[][] = [];
   const remote = {
     async read(path: string) {
@@ -56,7 +56,7 @@ test('publishes one fixed batch in dispatcher order and cleans only its three pa
   ]);
   expect(new Set(batches[0].map(row => row.id)).size).toBe(3);
   expect(result).toMatchObject({ sessions: source.sessions, status: source.status, playerstats: source.playerstats });
-  expect([...files.keys()]).toEqual([queue, 'Lua/jsonapi-resp-init.json']);
+  expect([...files.keys()]).toEqual([queue, 'mod_storage/jsonapi/jsonapi-resp-init.json']);
 });
 
 test('bounds polling and reconciles an incomplete response before publishing fresh IDs', async () => {

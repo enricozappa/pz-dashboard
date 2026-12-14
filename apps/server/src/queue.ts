@@ -3,7 +3,8 @@ import { logEvent } from './log.ts';
 import type { Sources } from './sources.ts';
 
 const commands = ['sessions', 'status', 'playerstats'] as const;
-const queuePath = 'Lua/jsonapi-queue.json';
+export const jsonApiDirectory = 'mod_storage/jsonapi';
+const queuePath = `${jsonApiDirectory}/jsonapi-queue.json`;
 
 export interface QueueFiles {
   read(path: string, limit?: number): Promise<string>;
@@ -18,7 +19,7 @@ export function createBatchReader() {
 
   async function collect(files: QueueFiles, result?: Sources) {
     for (const [id, command] of pending) {
-      const path = `Lua/jsonapi-resp-${id}.json`;
+      const path = `${jsonApiDirectory}/jsonapi-resp-${id}.json`;
       try {
         const response: unknown = JSON.parse(await files.read(path));
         if (result) result[command] = response;

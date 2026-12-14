@@ -11,10 +11,15 @@ import status from '../../../docs/fixtures/admin-session/status.json' with { typ
 
 test('writes sightings on the batch connection and serves them after a cold start with no players', async () => {
   vi.useFakeTimers({ toFake: ['Date', 'setTimeout', 'clearTimeout'] });
-  const queue = 'Lua/jsonapi-queue.json';
+  const queue = 'mod_storage/jsonapi/jsonapi-queue.json';
   const archive = 'Lua/pz-dashboard-last-seen-a.json';
-  const remote = new Map([[queue, '[]'], ['Lua/jsonapi-resp-init.json', JSON.stringify({ status: 'ready', timestamp: Date.now() })],
-    ['server-console.txt', 'LOG  : General      f:0 st:123> version=42.22.2 revision=example\n'],
+  // Build 42.23 left the old mod files alongside the dashboard's active history.
+  const legacyQueue = '[{"id":"old-batch"}]';
+  const remote = new Map([
+    ['Lua/jsonapi-queue.json', legacyQueue],
+    ['Lua/jsonapi-resp-init.json', JSON.stringify({ status: 'ready', timestamp: Date.now() - 60_000 })],
+    [queue, '[]'], ['mod_storage/jsonapi/jsonapi-resp-init.json', JSON.stringify({ status: 'ready', timestamp: Date.now() })],
+    ['server-console.txt', 'LOG  : General      f:0 st:123> version=42.23.0 revision=example\n'],
     ['Server/servertest.ini', 'Mods=Demo'], ['gportal_zomboid_savemeta.json', '{}']]);
   let occupied = true;
   const login = vi.spyOn(Client.prototype, 'access').mockResolvedValue({ code: 230, message: '' });
@@ -33,11 +38,11 @@ test('writes sightings on the batch connection and serves them after a cold star
     let text = '';
     for await (const chunk of source) text += chunk;
     if (path === queue) {
-      expect(download.mock.calls.at(-2)?.[1]).toBe('Lua/jsonapi-resp-init.json');
+      expect(download.mock.calls.at(-2)?.[1]).toBe('mod_storage/jsonapi/jsonapi-resp-init.json');
       expect(download.mock.calls.at(-1)?.[1]).toBe(queue);
       const responses = { sessions: occupied ? sessions : { ...sessions, response: { playerCount: 0, players: [] } }, status, playerstats: stats };
       for (const request of JSON.parse(text) as { id: string; path: keyof typeof responses }[]) {
-        remote.set(`Lua/jsonapi-resp-${request.id}.json`, JSON.stringify(responses[request.path]));
+        remote.set(`mod_storage/jsonapi/jsonapi-resp-${request.id}.json`, JSON.stringify(responses[request.path]));
       }
     } else {
       expect(path).toBe(archive);
@@ -46,7 +51,7 @@ test('writes sightings on the batch connection and serves them after a cold star
     return { code: 226, message: '' };
   });
   vi.spyOn(Client.prototype, 'remove').mockImplementation(async path => {
-    expect(path).toMatch(/^Lua\/jsonapi-resp-[a-f\d-]+\.json$/);
+    expect(path).toMatch(/^mod_storage\/jsonapi\/jsonapi-resp-[a-f\d-]+\.json$/);
     remote.delete(path);
     return { code: 250, message: '' };
   });
@@ -62,6 +67,11 @@ test('writes sightings on the batch connection and serves them after a cold star
       expect(download.mock.calls.at(-1)?.[1]).toBe('server-console.txt');
     }
     expect(login).toHaveBeenCalledTimes(2);
+    expect(download.mock.calls.some(([, path]) => path.startsWith('Lua/jsonapi-'))).toBe(false);
+    expect(remote.get('Lua/jsonapi-queue.json')).toBe(legacyQueue);
+    expect([...remote.keys()].filter(path => path.startsWith('mod_storage/'))).toEqual([
+      queue, 'mod_storage/jsonapi/jsonapi-resp-init.json'
+    ]);
     expect(upload.mock.calls.map(call => call[1])).toEqual([queue, archive, queue]);
     expect(upload.mock.contexts[0]).toBe(upload.mock.contexts[1]);
   } finally {
@@ -100,8 +110,8 @@ test('reuses the version for one startup and retries a missing header on the nex
     if (typeof target === 'string') throw new Error('Unexpected file download');
     let content = '';
     if (path === 'gportal_zomboid_savemeta.json') content = '{}';
-    if (path === 'Lua/jsonapi-queue.json') content = '[{"id":"busy"}]';
-    if (path === 'Lua/jsonapi-resp-init.json') content = JSON.stringify(marker);
+    if (path === 'mod_storage/jsonapi/jsonapi-queue.json') content = '[{"id":"busy"}]';
+    if (path === 'mod_storage/jsonapi/jsonapi-resp-init.json') content = JSON.stringify(marker);
     if (path === 'server-console.txt') { logReads++; content = log; }
     await pipeline(Readable.from([Buffer.from(content)]), target);
     return { code: 226, message: '' };

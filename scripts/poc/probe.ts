@@ -1,3 +1,4 @@
+import { jsonApiDirectory } from '../../apps/server/src/queue.ts';
 import { ftpsOptions } from '../../apps/server/src/config/ftps.ts';
 import { Client } from 'basic-ftp';
 import { Writable } from 'node:stream';
@@ -30,7 +31,7 @@ async function probe() {
       console.log({ entries: entries.length, directories: entries.filter(entry => entry.isDirectory).length });
       return;
     }
-    const paths = [setting('ZOMBOID_SERVER_INI_PATH'), setting('ZOMBOID_LUA_DIR').replace(/\/$/, '') + '/jsonapi-resp-init.json', setting('ZOMBOID_SAVEMETA_PATH')];
+    const paths = [setting('ZOMBOID_SERVER_INI_PATH'), `${jsonApiDirectory}/jsonapi-resp-init.json`, setting('ZOMBOID_SAVEMETA_PATH')];
     for (const [i, source] of sources.entries()) {
       const chunks: Buffer[] = [];
       let bytes = 0;

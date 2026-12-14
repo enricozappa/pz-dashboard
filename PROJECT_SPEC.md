@@ -101,9 +101,11 @@ Use the existing RoboJanus [zomboid-json-api](https://github.com/RoboJanus/zombo
 
 ### Dynamic data
 
+On the verified Build 42.23.0 host, the mod reads and writes its queue, ready marker and UUID responses in `mod_storage/jsonapi/`. Ignore legacy JSON API files under `Lua/` even when the new queue is missing or busy. Keep dashboard history in `Lua/` as described in section 6.
+
 The mod uses a file-based request/response protocol, not HTTP. Do not implement a separate queueing system. The mod's existing shared file is enough.
 
-1. Connect with `basic-ftp`. Confirm `Lua/jsonapi-queue.json` contains `[]`. If it is busy, missing or ambiguous, skip the batch.
+1. Connect with `basic-ftp`. Confirm `mod_storage/jsonapi/jsonapi-queue.json` contains `[]`. If it is busy, missing or ambiguous, skip the batch.
 2. Directly upload one small JSON batch with fresh unique IDs, `id` before `path`, containing `sessions`, `status` and `playerstats` with top-level `username: "all"` on the latter. Only these fixed read-only commands are permitted.
 3. Poll the three UUID-specific response paths at two-second intervals with a 30-second polling deadline. The live reader uses a five-second socket timeout and closes the connection after 45 seconds. Validate each response independently. A successful empty `sessions` result replaces the previous player list.
 4. Use `sessions` for membership and count. Attach stats only when the account username and nonblank character name match a unique stats row. Characters with missing or ambiguous matches stay on the roster. A failed stats read can retain previously matched stats as stale for the same character. The three handlers can observe different game states.
@@ -121,7 +123,7 @@ Read these known paths as needed during refreshes, preferably over the same cont
 | --- | --- |
 | `Server/servertest.ini` | Read `Mods` and `WorkshopItems` independently. Strip one leading slash or backslash from a mod ID. Keep numeric Workshop IDs as strings, including leading zeros. |
 | `gportal_zomboid_savemeta.json` | `active.stats.exploredCells`, `active.stats.build` and `active.stats.modified` |
-| `Lua/jsonapi-resp-init.json` | The JSON API mod's ready timestamp in epoch milliseconds, written during `OnServerStarted` |
+| `mod_storage/jsonapi/jsonapi-resp-init.json` | The JSON API mod's ready timestamp in epoch milliseconds, written during `OnServerStarted` |
 | `server-console.txt` | The game's startup version line in the first 64 KiB |
 
 **Map explored (est.)** uses the raw count in `world.value.exploredCells` and the reference total in the public snapshot’s `mapTotalCells`. The backend reads `MAP_TOTAL_CELLS` from the root `.env` at startup in mock and live mode. It accepts a positive whole number and defaults to 4,065, a published count for vanilla Build 42. The exact total for the installed build and G-Portal’s cell counting method remain unverified. [Build 42 map export](https://github.com/hcbt/zmap)

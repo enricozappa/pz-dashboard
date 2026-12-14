@@ -1,6 +1,6 @@
 import { Readable } from 'node:stream';
 import { Client, type AccessOptions } from 'basic-ftp';
-import { createBatchReader } from './queue.ts';
+import { createBatchReader, jsonApiDirectory } from './queue.ts';
 import { logEvent } from './log.ts';
 import { readFile, readLogHeader } from './transfer.ts';
 import { readyMarkerSchema, startupVersion, type Sources } from './sources.ts';
@@ -48,7 +48,7 @@ export function createLiveRefresh(options: AccessOptions, store: ReturnType<type
       result.ini = await readOptional('server configuration', () => read('Server/servertest.ini'));
       result.metadata = await readOptional('world metadata', async () => JSON.parse(await read('gportal_zomboid_savemeta.json')) as unknown);
       const marker = await readOptional('server ready marker', async () =>
-        readyMarkerSchema.parse(JSON.parse(await read('Lua/jsonapi-resp-init.json', 1024))));
+        readyMarkerSchema.parse(JSON.parse(await read(`${jsonApiDirectory}/jsonapi-resp-init.json`, 1024))));
       result.restartMs = marker?.timestamp;
       stage = 'mod queue';
       await readOptional('mod queue', () => readBatch({

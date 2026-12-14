@@ -71,6 +71,7 @@ All backend errors appear in red, including configuration, startup, FTP and refr
 
 - Run one persistent Node.js process with npm and outbound access to the game host’s FTP or explicit FTPS service. Express serves both the React page and the API.
 - Enable the [zomboid-json-api mod](https://github.com/RoboJanus/zomboid-json-api) on the game server. The dashboard must be the only process submitting requests to the mod’s queue.
+- On Build 42.23.0, give the FTP account permission to read the ready marker, read and write the queue, and read and remove its own responses in `mod_storage/jsonapi/`. Leave old JSON API files and dashboard history in `Lua/`.
 - Serve the public dashboard over HTTPS. Configure your reverse proxy to stream server-sent events on `/api/v1/dashboard/watch` and forward client disconnects.
 
 Create a private `.env` in the repository root from [.env.example](.env.example). Fill in `FTPS_HOST`, `FTPS_PORT`, `FTPS_USER`, and `FTPS_PASSWORD`. Set the connection type with `FTPS_TLS_MODE` in that same file.
