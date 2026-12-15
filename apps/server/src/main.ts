@@ -5,7 +5,7 @@ import { loadProjectEnv, readRefreshSettings } from './config/env.ts';
 import { ftpsOptions } from './config/ftps.ts';
 import { createLiveRefresh } from './live.ts';
 import { logEvent } from './log.ts';
-import { mockSource, previousMockObservation } from './mock.ts';
+import { mockDeath, mockSource, previousMockObservation } from './mock.ts';
 import { startRefresh } from './refresh.ts';
 import { createSnapshotStore } from './snapshot.ts';
 
@@ -21,7 +21,7 @@ function main() {
   const sync = live ? createLiveRefresh(ftpsOptions(env), store) : () => store.update(mockSource());
   if (!live) {
     store.update(previousMockObservation(), new Date(Date.now() - 3_600_000).toISOString());
-    store.update(mockSource());
+    store.update({ ...mockSource(), deaths: [mockDeath()] });
   }
   const port = z.coerce.number().int().min(1).max(65535).parse(env.PORT ?? 3000);
   const dashboard = createApp(store.read, BROWSER_REFRESH_SECONDS, BACKEND_REFRESH_SECONDS);

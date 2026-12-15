@@ -74,9 +74,12 @@ th:first-child { text-align: left; }
 .notice { width: fit-content; max-width: 100%; padding: .8rem 1rem; border-radius: .25rem; color: #704608; background: #fff1ce; font-size: .9rem; overflow-wrap: anywhere; }
 .config { grid-area: mods; align-self: start; }
 .leaderboard { grid-area: leaderboard; align-self: start; }
+.leaderboard-note { font-size: .875rem; margin-block: .25rem .5rem; }
+.leaderboard-headstone, .leaderboard-crown { display: inline-block; width: 1.1em; height: 1.1em; vertical-align: -.15em; }
+.leaderboard-headstone { margin-inline-end: .3em; }
 .leaderboard table { width: 100%; }
 .leaderboard td:first-child { text-align: left; }
-.leaderboard-crown { display: inline-block; width: 1.1em; height: 1.1em; margin-inline-start: .3em; vertical-align: -.15em; fill: #ac7914; }
+.leaderboard-crown { margin-inline-start: .3em; fill: #ac7914; }
 .leaderboard th:first-child, .leaderboard td:first-child { font-family: "Inter", "Segoe UI", sans-serif; }
 .map-panel { grid-area: map; }
 .map-panel > summary, .roster-panel > summary { padding: .35rem 0; background: none; color: inherit; font-size: 1.3rem; }

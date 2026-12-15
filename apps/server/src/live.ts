@@ -1,5 +1,6 @@
 import { Readable } from 'node:stream';
 import { Client, type AccessOptions } from 'basic-ftp';
+import { createDeathReader } from './deaths.ts';
 import { createBatchReader, jsonApiDirectory } from './queue.ts';
 import { logEvent } from './log.ts';
 import { readFile, readLogHeader } from './transfer.ts';
@@ -26,6 +27,7 @@ async function readOptional<T>(source: string, read: () => Promise<T>) {
 }
 
 export function createLiveRefresh(options: AccessOptions, store: ReturnType<typeof createSnapshotStore>) {
+  const readDeaths = createDeathReader();
   const readBatch = createBatchReader();
   let versionForBoot: { restartMs: number; version: string } | undefined;
   const transport = options.secure ? 'explicit FTPS' : 'plain FTP';
@@ -44,7 +46,7 @@ export function createLiveRefresh(options: AccessOptions, store: ReturnType<type
       stage = 'data protection setup';
       if (options.secure) await client.send('PROT P');
       await readOptional('player history', () => store.history.restore(historyFiles));
-      if (!store.read() && store.history.entries.size) store.update({});
+      if (!store.read() && (store.history.entries.size || store.history.deceased.size)) store.update({});
       result.ini = await readOptional('server configuration', () => read('Server/servertest.ini'));
       result.metadata = await readOptional('world metadata', async () => JSON.parse(await read('gportal_zomboid_savemeta.json')) as unknown);
       const marker = await readOptional('server ready marker', async () =>
@@ -55,8 +57,10 @@ export function createLiveRefresh(options: AccessOptions, store: ReturnType<type
         read, upload,
         async remove(path) { await client.remove(path); }
       }, result));
+      const observedAt = new Date().toISOString();
+      result.deaths = await readOptional('death logs', () => readDeaths(client));
       stage = 'server startup metadata';
-      players = store.observePlayers(result);
+      players = store.observePlayers(result, observedAt);
       try {
         await store.history.persist(historyFiles);
       } catch (error) {

@@ -48,6 +48,13 @@ const characterSchema = z.object({
 export const lastSeenPlayerSchema = characterSchema.extend({ lastSeenAt: z.iso.datetime() });
 export type LastSeenPlayer = z.infer<typeof lastSeenPlayerSchema>;
 
+export const deceasedCharacterSchema = z.object({
+  name: z.string().min(1).max(100),
+  zombieKills: count.nullable(),
+  diedAt: z.iso.datetime()
+});
+export type DeceasedCharacter = z.infer<typeof deceasedCharacterSchema>;
+
 const rosterSchema = z.object({ count, characters: z.array(characterSchema) });
 export type Roster = z.infer<typeof rosterSchema>;
 
@@ -68,6 +75,7 @@ export const dashboardSchema = z.object({
   uptimeSeconds: observation(count),
   players: observation(rosterSchema),
   lastSeenPlayers: z.array(lastSeenPlayerSchema).default([]),
+  deceasedCharacters: observation(z.array(deceasedCharacterSchema)).default({ state: 'unavailable', at: null, value: null }),
   mods: observation(z.array(z.string())),
   workshopIds: observation(z.array(z.string())),
   world: observation(worldSchema)

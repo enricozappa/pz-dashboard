@@ -62,18 +62,38 @@ function Character({ character, lastSeenAt }: { character: Roster['characters'][
   </article>;
 }
 
-function Leaderboard({ players, lastSeenPlayers }: Pick<Dashboard, 'players' | 'lastSeenPlayers'>) {
-  const entries = [...(players.value?.characters ?? []), ...lastSeenPlayers]
-    .map(player => ({ name: player.name, kills: player.stats.value?.zombieKills }))
-    .sort((a, b) => (b.kills ?? -1) - (a.kills ?? -1) || a.name.localeCompare(b.name, 'en'));
+const leaderboardLimit = 10;
+export const leaderboardTitle = `Leaderboard (Top ${leaderboardLimit})`;
+
+function Headstone({ diedAt }: { diedAt?: string }) {
+  return <svg className="leaderboard-headstone" viewBox="0 0 24 24" role="img"
+    aria-hidden={!diedAt} aria-label={diedAt ? 'Deceased' : undefined}>
+    {diedAt && <title>{`Died ${new Date(diedAt).toLocaleString()}`}</title>}
+    <path fill="#000" d="M4 19V10a8 8 0 0 1 16 0v9h2v3H2v-3z"/>
+    <path fill="#fff" d="M10.75 5.5h2.5V9h3.5v2.5h-3.5V17h-2.5v-5.5h-3.5V9h3.5z"/>
+  </svg>;
+}
+
+function Leaderboard({ players, lastSeenPlayers, deceasedCharacters }:
+  Pick<Dashboard, 'players' | 'lastSeenPlayers' | 'deceasedCharacters'>) {
+  const living = [...(players.value?.characters ?? []), ...lastSeenPlayers]
+    .map(player => ({ name: player.name, kills: player.stats.value?.zombieKills, diedAt: null }));
+  const deceased = (deceasedCharacters.value ?? []).map(player => ({
+    name: player.name, kills: player.zombieKills ?? undefined, diedAt: player.diedAt
+  }));
+  const entries = [...living, ...deceased]
+    .sort((a, b) => (b.kills ?? -1) - (a.kills ?? -1) || a.name.localeCompare(b.name, 'en'))
+    .slice(0, leaderboardLimit);
 
   return <section className="panel leaderboard" id="leaderboard">
-    <h2>Leaderboard</h2>
+    <h2>{leaderboardTitle}</h2>
+    {deceasedCharacters.state === 'unavailable' && <p className="secondary">Death records unavailable.</p>}
+    {entries.some(entry => entry.diedAt) && <p className="secondary leaderboard-note"><Headstone/>Deceased · Last recorded kills</p>}
     {entries.length ? <div className="leaderboard-list" role="region" aria-label="Player rankings" tabIndex={0}>
-      <table aria-label="Leaderboard">
+      <table aria-label={leaderboardTitle}>
         <thead><tr><th scope="col">Player</th><th scope="col" aria-sort="descending">Zombie kills</th></tr></thead>
-        <tbody>{entries.map(({ name, kills }, index) => <tr key={JSON.stringify([name, index])}>
-          <td>{name}{index === 0 && kills !== undefined &&
+        <tbody>{entries.map(({ name, kills, diedAt }, index) => <tr key={JSON.stringify([name, index])}>
+          <td>{diedAt && <Headstone diedAt={diedAt}/>}{name}{index === 0 && kills !== undefined &&
             <svg className="leaderboard-crown" viewBox="0 0 24 24" role="img" aria-label="First place">
               <path d="M2 6l6 4 4-7 4 7 6-4-3 11H5zM5 19h14v2H5z"/>
             </svg>}
@@ -149,7 +169,7 @@ export function Overview({ data, disconnected }: { data: Dashboard; disconnected
           <div><dt>World source date</dt><dd>{worldDate ?? 'Unavailable'}</dd></div>
         </dl>
       </section>
-      <Leaderboard players={players} lastSeenPlayers={data.lastSeenPlayers}/>
+      <Leaderboard players={players} lastSeenPlayers={data.lastSeenPlayers} deceasedCharacters={data.deceasedCharacters}/>
       <section className="panel config" id="mods">
         <h2>Mod configuration</h2>
         <div className="config-lists">

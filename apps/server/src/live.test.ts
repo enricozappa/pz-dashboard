@@ -24,6 +24,7 @@ test('writes sightings on the batch connection and serves them after a cold star
   let occupied = true;
   const login = vi.spyOn(Client.prototype, 'access').mockResolvedValue({ code: 230, message: '' });
   vi.spyOn(Client.prototype, 'list').mockImplementation(async path => {
+    if (path === 'Logs') return [];
     expect(path).toBe('Lua');
     return Array.from(remote.keys()).filter(key => key.startsWith('Lua/')).map(key =>
       Object.assign(new FileInfo(key.slice(4)), { type: FileType.File, size: Buffer.byteLength(remote.get(key)!) }));
@@ -62,6 +63,7 @@ test('writes sightings on the batch connection and serves them after a cold star
       const pending = sync();
       await vi.advanceTimersByTimeAsync(2001);
       const snapshot = await pending;
+      expect(snapshot?.deceasedCharacters).toMatchObject({ state: 'fresh', value: [] });
       expect(snapshot?.players.value?.count).toBe(online ? 1 : 0);
       expect(snapshot?.lastSeenPlayers.map(p => p.name)).toEqual(online ? [] : ['Example Character']);
       expect(download.mock.calls.at(-1)?.[1]).toBe('server-console.txt');

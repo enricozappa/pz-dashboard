@@ -1,8 +1,10 @@
 import { z } from 'zod';
 import type { World } from '@pz/shared';
 import { iniList } from './config/ini.ts';
+import type { Death } from './deaths.ts';
 
 export interface Sources {
+  deaths?: Death[];
   sessions?: unknown;
   status?: unknown;
   playerstats?: unknown;

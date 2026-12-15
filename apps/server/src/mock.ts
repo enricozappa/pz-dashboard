@@ -1,6 +1,7 @@
 import sessions from '../../../docs/fixtures/admin-session/sessions.json' with { type: 'json' };
 import status from '../../../docs/fixtures/admin-session/status.json' with { type: 'json' };
 import playerstats from '../../../docs/fixtures/admin-session/playerstats.json' with { type: 'json' };
+import { digest } from './deaths.ts';
 import type { Sources } from './sources.ts';
 
 const mockRestartMs = Date.now() - 7_440_000;
@@ -88,6 +89,7 @@ export function mockSource(roster = connectedSurvivors): Sources {
   const stats = roster.map(({ username, name, zombieKills, hoursSurvived, skills }) =>
     ({ username, name, zombieKills, hoursSurvived, skills }));
   return {
+    deaths: [],
     sessions: { ...sessions, response: { playerCount: players.length, players } },
     status: { ...status, timestamp: Date.now(), response: { ...status.response, playerCount: players.length } },
     playerstats: { ...playerstats, response: { players: stats } },
@@ -101,7 +103,13 @@ export function mockSource(roster = connectedSurvivors): Sources {
   };
 }
 
+const fallen = { ...survivors[0], name: 'Iris Walker', zombieKills: 614, hoursSurvived: 476.8 };
+
+export function mockDeath() {
+  return { accountKey: digest(fallen.username), diedAt: new Date(Date.now() - 1_800_000).toISOString(), hours: 477 };
+}
+
 export function previousMockObservation() {
-  const source = mockSource(survivors.slice(12));
+  const source = mockSource([...survivors.slice(12), fallen]);
   return { sessions: source.sessions, playerstats: source.playerstats };
 }

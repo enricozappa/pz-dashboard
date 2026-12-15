@@ -7,7 +7,7 @@ function LocalTime({ at }: { at: string }) {
 export function SyncStatus({ data, disconnected }: { data: Dashboard; disconnected: boolean }) {
   const observations: [string, Observation<unknown>][] = [
     ['Server status', data.server], ['Player data', data.players], ['World metadata', data.world],
-    ['Mod IDs', data.mods], ['Workshop IDs', data.workshopIds], ['Exact game version', data.gameVersion],
+    ['Death records', data.deceasedCharacters], ['Mod IDs', data.mods], ['Workshop IDs', data.workshopIds], ['Exact game version', data.gameVersion],
     ['Last server restart', data.lastRestartAt], ['Server uptime', data.uptimeSeconds]
   ];
   const allCached = disconnected || observations.every(([, section]) => section.state !== 'fresh');

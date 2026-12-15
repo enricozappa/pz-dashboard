@@ -10,7 +10,7 @@ This project is a public, read-only dashboard for a Project Zomboid Build 42 ser
 
 As you scroll the roster, the green **Online players** or red **Previously seen** heading stays visible for its group. Previously seen players appear most recently seen first, with their latest stats. Expand **Relevant skills** to see skill names and levels. The map shows their last known positions. Returning players move back to the connected list. Idle syncs also record sightings while all dashboard tabs are hidden or closed. A player who joins and leaves between syncs can go unobserved.
 
-**Leaderboard** ranks connected and previously seen players together by their latest recorded zombie kills. A crown marks first place. Tied scores appear in alphabetical order. Players without a recorded count appear last. Long rankings scroll within the panel, with the column headings always visible.
+**Leaderboard (Top 10)** shows up to ten characters with the most recorded zombie kills across all lives. A crown marks first place and a black headstone with a white cross marks a confirmed death. The limit applies only to the leaderboard. The roster, map and saved history keep their full lists. Ties sort by name and missing counts come last. A character can earn more kills between the last observation and death.
 
 ## Run locally
 
@@ -22,7 +22,7 @@ npm run build
 npm start
 ```
 
-The default preview has 12 connected and 8 previously seen synthetic survivors across Knox Country and needs no credentials. For development, run `npm run dev:server` and `npm run dev:client` in separate terminals, then open the URL printed by Vite. Its `/api` proxy expects the backend on port 3000.
+The default preview needs no credentials. It uses 12 connected, 8 previously seen and one deceased synthetic character. For development, run `npm run dev:server` and `npm run dev:client` in separate terminals, then open the URL printed by Vite. Its `/api` proxy expects the backend on port 3000.
 
 ## World map
 
@@ -30,7 +30,7 @@ The map uses the game's road, water and building colors over its woodland backgr
 
 **World map** opens by default and shows the latest observed character positions on an isometric ground map of Knox Country. Select its heading to collapse or reopen it. Connected players have green markers. Red markers show last-known positions. Click or tap a red marker to see the player’s name and last-seen time. When markers overlap, the map lists their names and X/Y coordinates below it. Use **Center on** to follow a character, or choose **Whole map** to see the 12 cities and towns marked at their in-game positions.
 
-Drag with the mouse or one finger to pan. Zoom with the mouse wheel, a two-finger pinch, or the **+** and **−** buttons. On mobile, the taller map sits directly below **Players**, followed by **Server & world**, **Leaderboard** and **Mod configuration**. Larger player markers are easier to tap. Zoom in to reveal town names where the labels are crowded.
+Drag with the mouse or one finger to pan. Zoom with the mouse wheel, a two-finger pinch, or the **+** and **−** buttons. On mobile, the taller map sits directly below **Players**, followed by **Server & world**, **Leaderboard (Top 10)** and **Mod configuration**. Larger player markers are easier to tap. Zoom in to reveal town names where the labels are crowded.
 
 The same Node process serves the dashboard, API, and bundled map in mock and live mode. Player markers update with each roster snapshot. If the game's terrain or town annotations change, regenerate the map asset and rebuild. [Map update instructions](docs/isometric-map.md#update-the-base-map)
 
@@ -72,6 +72,7 @@ All backend errors appear in red, including configuration, startup, FTP and refr
 - Run one persistent Node.js process with npm and outbound access to the game host’s FTP or explicit FTPS service. Express serves both the React page and the API.
 - Enable the [zomboid-json-api mod](https://github.com/RoboJanus/zomboid-json-api) on the game server. The dashboard must be the only process submitting requests to the mod’s queue.
 - On Build 42.23.0, give the FTP account permission to read the ready marker, read and write the queue, and read and remove its own responses in `mod_storage/jsonapi/`. Leave old JSON API files and dashboard history in `Lua/`.
+- Allow read-only access to `Logs/`, its dated archive directories and `*_PerkLog.txt` files. The backend interprets their timestamps in the game host’s Central European time zone.
 - Serve the public dashboard over HTTPS. Configure your reverse proxy to stream server-sent events on `/api/v1/dashboard/watch` and forward client disconnects.
 
 Create a private `.env` in the repository root from [.env.example](.env.example). Fill in `FTPS_HOST`, `FTPS_PORT`, `FTPS_USER`, and `FTPS_PASSWORD`. Set the connection type with `FTPS_TLS_MODE` in that same file.
@@ -90,7 +91,9 @@ npm start -- --live
 
 ### Keeping player history
 
-Live mode keeps one last-seen record per player on the Project Zomboid server. The dashboard uses its existing FTP connection to alternate between `Lua/pz-dashboard-last-seen-a.json` and `Lua/pz-dashboard-last-seen-b.json`. It reads each upload back before switching copies. On startup it loads the newest valid copy, so history survives Render restarts and redeploys without a persistent disk. Mock mode keeps history in memory.
+Live mode keeps one current sighting per account and separate scores for confirmed deaths on the Project Zomboid server. The dashboard uses its existing FTP connection to alternate between `Lua/pz-dashboard-last-seen-a.json` and `Lua/pz-dashboard-last-seen-b.json`. It reads each upload back before switching copies. On startup it loads the newest valid copy, so history survives Render restarts and redeploys without a persistent disk. Mock mode keeps history in memory.
+
+The backend matches death events privately to observed lives, including characters who reuse a name. A disconnect or a name change alone never confirms death. The dashboard can miss deaths during extended downtime or when a life falls entirely between syncs. [Death tracking and the recovered record](PROJECT_SPEC.md#death-records)
 
 Give the dashboard FTP account permission to list `Lua/` and read and write both files. Include both in your game-server backups before a wipe or reinstall. If you have history from the earlier local-file version, stop the dashboard and copy `last-seen.json` to the A path before the first live run, provided both remote paths are unused.
 

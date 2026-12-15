@@ -100,3 +100,11 @@ The backend reads the version from the first 64 KiB of the console log and cache
 The maintainer opened **Save Backups** in the G-Portal panel without starting a backup and then saw the dashboard count rise from 699 to 898 explored cells. The observation records the sequence of events. The host’s automatic refresh schedule and any other update triggers remain unknown.
 
 With the dashboard’s default reference total of 4,065 cells, the later count corresponds to **22.1%** under **Map explored (est.)**. [Metric definition](../PROJECT_SPEC.md#configuration-and-metadata)
+
+## Death records, December 15, 2026
+
+A read-only inspection found 31 distinct dated death entries across five accounts in the retained perk logs. The account field matched private usernames. The logs supplied survival hours and death times but no public character names or zombie kill counts. The installed playerstats handler used only online players. Both the active and backup player databases had six multiplayer rows, all marked alive. Older names in save backups alone cannot establish deaths.
+
+Four startup backups retained a dashboard sighting of **Giamoco Poretti** at 2026-12-11T22:52:15.392Z with **4,126 zombie kills** and 1,866.3 hours survived. The same account’s December 14 perk log recorded death at 18:20:50.076 server time after 1,872 hours. A later sighting belonged to another character. The maintainer confirmed that dashboard updates had stopped before the death and supplied the final count of **4,303 zombie kills**. The leaderboard uses that correction. The backups establish only the earlier count.
+
+A read-only check ran the new reader against the host and simulated migration, alternate-copy verification and restart in memory. All four current sightings remained and the recovered score appeared once in first place. The check made no remote writes or mod requests. [Death matching and limits](../PROJECT_SPEC.md#death-records)

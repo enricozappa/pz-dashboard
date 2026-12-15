@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { QueryClient, QueryClientProvider, useQuery } from '@tanstack/react-query';
 import { backendRefreshHeader, browserRefreshHeader, dashboardSchema, defaultBrowserRefreshSeconds, refreshSecondsSchema } from '@pz/shared';
-import { Overview } from './overview.tsx';
+import { leaderboardTitle, Overview } from './overview.tsx';
 import { SyncStatus } from './sync-status.tsx';
 import { SyncInterval } from './sync-interval.tsx';
 import './style.css';
@@ -36,7 +36,7 @@ function App() {
       <div className="wrap flex flex-wrap items-center justify-between gap-4">
         <div className="brand"><span className="mark" aria-hidden="true">PZ</span> Project Zomboid</div>
         {query.data && <nav aria-label="Dashboard sections" className="flex flex-wrap gap-5">
-          <a href="#players">Players</a><a href="#player-map">World map</a><a href="#world">Server &amp; world</a><a href="#leaderboard">Leaderboard</a><a href="#mods">Mods</a>
+          <a href="#players">Players</a><a href="#player-map">World map</a><a href="#world">Server &amp; world</a><a href="#leaderboard">{leaderboardTitle}</a><a href="#mods">Mods</a>
         </nav>}
       </div>
     </header>

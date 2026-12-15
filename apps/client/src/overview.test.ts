@@ -14,7 +14,7 @@ const empty: Dashboard = {
   mapTotalCells: 4065, mode: 'mock', lastSyncedAt: at, gameVersion: unavailable, lastRestartAt: unavailable, uptimeSeconds: unavailable,
   server: { state: 'fresh', value: 'online', at },
   players: { state: 'fresh', at, value: { count: 0, characters: [] } },
-  lastSeenPlayers: [],
+  lastSeenPlayers: [], deceasedCharacters: unavailable,
   mods: unavailable, workshopIds: unavailable, world: unavailable
 };
 
@@ -252,4 +252,41 @@ test.each([
   const html = render({ ...empty, mapTotalCells, world: { state: 'fresh', at,
     value: { exploredCells, build: 'B42', sourceDate: null } } });
   expect(html).toContain(`<dt>Map explored (est.)</dt><dd class="">${expected}</dd>`);
+});
+
+test('a deceased leader keeps the crown and appears only in the ranking, even when death logs go stale', () => {
+  const html = render({ ...empty, deceasedCharacters: { state: 'stale', at, value: [
+    { name: 'No score', zombieKills: null, diedAt: at }, { name: 'Giamoco Poretti', zombieKills: 4303, diedAt: at }
+  ] }, lastSeenPlayers: [{ name: 'Sam', x: 1, y: 1, z: null, lastSeenAt: at,
+    stats: { state: 'stale', at, value: { zombieKills: 0, hoursSurvived: 1, skills: [] } } }] });
+  expect(html).toContain('Death records · Last observed');
+  const [rosterAndMap, rankings] = html.split('id="leaderboard"');
+  expect(rosterAndMap).not.toContain('Giamoco Poretti');
+  expect(rankings.match(/<svg class="leaderboard-headstone"[^>]*aria-label="Deceased"/g)).toHaveLength(2);
+  expect(rankings).toContain(`aria-label="Deceased"><title>Died ${new Date(at).toLocaleString()}</title>`);
+  expect(rankings).toMatch(/<\/svg>Giamoco Poretti<svg[^>]*aria-label="First place"/);
+  expect(rankings).toMatch(/<td>4303<\/td>.*Sam.*<td>0<\/td>.*No score.*<td>Unavailable<\/td>/);
+});
+
+test('limits only the leaderboard to ten lives after combining all groups and breaking ties by name', () => {
+  const player = (name: string, zombieKills: number) => ({
+    name, x: 1, y: 1, z: null,
+    stats: { state: 'fresh' as const, at, value: { zombieKills, hoursSurvived: 1, skills: [] } }
+  });
+  const characters = Array.from({ length: 11 }, (_, i) => player('Survivor ' + i, i));
+  const data: Dashboard = { ...empty,
+    players: { state: 'fresh', at, value: { count: characters.length, characters } },
+    lastSeenPlayers: [{ ...player('Alex', 2), lastSeenAt: at }],
+    deceasedCharacters: { state: 'fresh', at, value: [{ name: 'Iris', zombieKills: 50, diedAt: at }] }
+  };
+  const [roster, section] = render(data).split('id="leaderboard"');
+  const ranking = section.split('</section>')[0];
+  expect(roster).toContain('11 connected');
+  expect(roster).toContain('<h3>Survivor 0</h3>');
+  expect(ranking).toContain('<h2>Leaderboard (Top 10)</h2>');
+  expect(ranking.match(/<tr><td>/g)).toHaveLength(10);
+  expect(ranking).toMatch(/Iris<svg.*First place/);
+  expect(ranking).toContain('<td>Alex</td><td>2</td></tr></tbody>');
+  expect(ranking).not.toContain('Survivor 2');
+  expect(characters).toHaveLength(11);
 });
